@@ -1,0 +1,237 @@
+#!/usr/bin/env python
+import os
+import shutil
+from subprocess import Popen,PIPE
+from os.path import exists, isdir, join, abspath,isfile
+import logger
+import pdb
+import AggPlot
+import appendA3DToPdb as aatp
+import re,json
+
+
+__all__=["Job"]
+_name = "runJob"
+
+
+
+class Job:
+
+    def __init__(self,config):
+        for argName,argValue in config.items():
+            setattr(self,argName,argValue)
+            logger.debug(module_name=_name,msg="Setting %s to %s" % (argName,argValue))
+
+        self.program_dir = abspath(os.getcwd())
+        self.work_dir = abspath(self.work_dir)
+        self.tmp_dir = join(self.work_dir,"tmp")
+        #TODO save config in workdir
+
+        if exists(self.work_dir):
+            if not isdir(self.work_dir):
+                logger.exit_program(module_name=_name,
+                                    msg='Selected working directory: %s already exists and is not a directory. Quitting.' % self.work_dir,
+                                    traceback=False)
+            if self.overwrite and isfile(join(self.work_dir,"output.pdb")):
+                logger.exit_program(module_name=_name,
+                                    msg="The --overwrite options was seen. \nStopping the program to avoid overwriting files (workdir exists and contains output.pdb).",
+                                    traceback=False)
+            else:
+                logger.warning(module_name=_name,msg='Working directory already exists (Possibly overwriting previous results)')
+        else:
+            os.mkdir(self.work_dir)
+        try:
+            os.mkdir(self.tmp_dir)
+        except OSError:
+            pass
+
+        self.fold_dir = join(self.program_dir, "FoldX3.0")
+        self.fold_input = (
+            "<TITLE>FOLDX_runscript;\n"
+            "<JOBSTART>#;\n"
+            "<PDBS>input.pdb;\n"
+            "<BATCH>#;\n"
+            "<COMMANDS>FOLDX_commandfile;\n"
+            "<RepairPDB>#;\n"
+            "<END>#;\n"
+            "<OPTIONS>FOLDX_optionfile;\n"
+            "<Temperature>298;\n"
+            "<R>#;\n"
+            "<pH>7;\n"
+            "<IonStrength>0.050;\n"
+            "<water>-CRYSTAL;\n"
+            "<metal>-CRYSTAL;\n"
+            "<VdWDesign>2;\n"
+            "<OutPDB>true;\n"
+            "<pdb_hydrogens>false;\n"
+            "<END>#;\n"
+            "<JOBEND>#;\n"
+            "<ENDFILE>#;\n")
+        self.foldConfigFile = join(self.tmp_dir,"repairPDB.txt")
+        logger.to_file(filename=self.foldConfigFile,content=self.fold_input,allowErr=False)
+
+    def runJob(self):
+        logger.info(module_name=_name,msg='Starting aggrescan3d job on: %s' % self.protein)
+        pdbObj = pdb.Pdb(self.protein,output=join(self.work_dir,'input.pdb'),chain=self.chain)
+        pdbObj.validate()
+        pdbObj.savePdbFile(path=join(self.tmp_dir,"input.pdb"))
+        shutil.copyfile(join(self.program_dir,"rotabase.txt"),join(self.tmp_dir,"rotabase.txt"))
+
+        if self.mutate:
+            mutation = self.findMutations(pdbObj=pdbObj)
+            self.runMutation(mutate=mutation)
+
+        if self.dynamic:
+            #TODO implement when new cabsflex is available
+            pass
+        else:
+            self.runAnalysis()
+            self.runNaccess()
+            self.runAggrescan()
+            self.postProcessing()
+            self.cleanup()
+
+    def runMutation(self,mutate=""):
+        os.chdir(self.tmp_dir)
+        logger.to_file(filename="individual_list.txt",content=mutate)
+
+        foldInputM= re.sub("input","RepairPDB_input",self.fold_input)
+        foldInputM = re.sub("<RepairPDB>#;",
+                             "<Stability>#;\n<BuildModel>#,individual_list.txt;",
+                             foldInputM)
+
+        foldBuildModel = "buildModel.txt"
+        logger.to_file(filename=foldBuildModel, content=foldInputM)
+
+        fold_cmd = [join(self.fold_dir,"foldx"),"-runfile", self.foldConfigFile]
+        self.runFoldx(cmd=fold_cmd,msg="Preparing mutant structure by repairing the input pdb file",outfile="repairMutant.out")
+
+        fold_cmd = [join(self.fold_dir,"foldx"),"-runfile", foldBuildModel]
+        self.runFoldx(cmd=fold_cmd,msg="Building mutant model",outfile="buildMutant.out")
+
+        shutil.move("input.pdb",join(self.work_dir,"preMutation.pdb"))
+        shutil.move("RepairPDB_input.pdb","input.pdb")
+        try:
+            shutil.move("RepairPDB_input_1.pdb","input.pdb")
+        except IOError:
+            pass
+        try:
+            os.mkdir(join(self.work_dir,"foldxOutput"))
+        except OSError:
+            logger.log_file(module_name=_name,msg="Couldn't create foldxOutput folder (probably already exists)")
+
+        shutil.move("Stability_RepairPDB_input.fxout",join(self.work_dir,"foldxOutput/Stability_RepairPDB_input.fxout"))
+        shutil.move("Dif_BuildModel_RepairPDB_input.fxout",join(self.work_dir,"foldxOutput/Dif_BuildModel_RepairPDB_input.fxout"))
+
+
+
+    def runAnalysis(self):
+        os.chdir(self.tmp_dir)
+        fold_cmd = [join(self.fold_dir,"foldx"),"-runfile", self.foldConfigFile]
+        self.runFoldx(cmd=fold_cmd,msg="Starting final FoldX energy minimalization",outfile="finalRepair.out")
+        try:
+            shutil.move("RepairPDB_input_1.pdb",join(self.work_dir,"folded.pdb"))
+        except IOError:
+            pass
+        shutil.move("RepairPDB_input.pdb",join(self.work_dir,"folded.pdb"))
+        shutil.move("RepairPDB_input.fxout","foldxout.pdb")
+        return
+
+    def runFoldx(self,cmd='',msg='',outfile=''):
+        '''Assumes its run in / called from the tmp directory'''
+        logger.info(module_name="FoldX", msg=msg)
+        logger.debug(module_name="FoldX", msg="Starting FoldX with %s" % " ".join(cmd))
+        out,err = Popen(cmd,stdout=PIPE,stderr=PIPE).communicate()
+        if err: logger.warning(module_name="FoldX", msg=err)
+        logger.to_file(filename=outfile, content=out, allowErr=False)
+
+    def postProcessing(self):
+        '''
+        Attempts to catch any exception that might occur and raises it if the program is run with verbosity = 3
+        '''
+        try:
+            plotData = AggPlot.get_scores(join(self.tmp_dir,"A3D.csv"))
+            AggPlot.makePlots(data=plotData,workDir=self.work_dir)
+        except Exception as e:
+            if logger.log_level > 2:
+                logger.exit_program(module_name="AggPlot",msg="Plotting failed, due to following error:",exc=e)
+            logger.critical(module_name="AggPlot", msg="Plotting failed")
+
+        try:
+            aatp.doMagic(a3d=join(self.tmp_dir,"A3D.csv"),pdb=join(self.work_dir,"folded.pdb"),workDir=self.work_dir)
+        except Exception as e:
+            if logger.log_level > 2:
+                logger.exit_program(module_name="AATP", msg="Appending Aggrescan results to pdb failed, due to following error:", exc=e)
+            logger.critical(module_name="AATP", msg="Appending Aggrescan results to pdb failed")
+        try:
+            os.chdir(self.work_dir)
+            sedCmd = ["sed -i \'/^TER /d\' output.pdb"]
+            out,err = Popen(sedCmd,stdout=PIPE,stderr=PIPE,shell=True).communicate()
+            if err: logger.warning(module_name="sed",msg="sed reports an error while processing output.pdb: %s" % err)
+            os.chdir(self.program_dir)
+        except:
+            logger.critical(module_name="sed",
+                                msg="sed failed, most likely output.pdb file was not generated due to a previous error")
+
+    def findMutations(self,pdbObj=None):
+        chain_numbering = pdbObj.getChainIdxResname()
+        t = json.loads(chain_numbering)
+        to_mutate = []
+        for row in self.mutate:
+            oi = str(row['idx'])
+            on = str(row['oldres'])
+            nn = str(row['newres'])
+            ch = str(row['chain'])
+            found = False
+            for r in t[ch]:
+                if r['resname'] == on and r['chain'] == ch \
+                        and r['residx'] == oi:
+                    to_mutate.append(on + ch + oi + nn)
+                    found = True
+                    break
+            if not found:
+                logger.critical(module_name=_name, msg="Could not find the requested mutation: %s" % json.dumps(row))
+        if len(to_mutate) == 0:
+            logger.exit_program(module_name=_name, msg="Mutations table provided but parsing failed")
+        mutation = ",".join(to_mutate).strip() + ";"
+        logger.debug(module_name=_name, msg="Mutation list: %s" % mutation)
+        return mutation
+
+    def cleanup(self):
+        shutil.move(join(self.tmp_dir,"A3D.csv"),join(self.work_dir,"A3D.csv"))
+        try:
+            if logger.log_level < 2:
+                shutil.rmtree(self.tmp_dir)
+                logger.info(module_name=_name, msg="Removing tmp directory")
+            else:
+                logger.log_file(module_name=_name, msg="Verbosity higher than 1 - temporary files kept in %s" % self.tmp_dir)
+        except OSError as e:
+            logger.exit_program(module_name=_name,msg="Failed to remove temporary files. Quitting.",exc=e)
+
+    def runAggrescan(self):
+        os.chdir(self.work_dir)
+        matrixDir = join(self.program_dir,"matrices","aggrescan.mat")
+        aggCmd = [join(self.program_dir,"aggrescan_3D"),"folded.pdb", matrixDir, str(self.distance), self.tmp_dir ]
+        out,err = Popen(aggCmd, stdout=PIPE,stderr=PIPE).communicate()
+        if err:
+            logger.critical(module_name="Aggrescan",msg=err)
+            logger.exit_program(module_name="Aggrescan",msg="Aggrescan encountered an error. Quitting.",traceback=False)
+        logger.to_file(filename=join(self.tmp_dir,"input_output"),content=out,allowErr=False)
+        os.chdir(self.program_dir)
+
+    def runNaccess(self):
+        os.chdir(self.tmp_dir)
+
+        naccessDir = join(self.program_dir,"naccess2.1.1","naccess")
+        naccessCmd = [naccessDir,join(self.work_dir,"folded.pdb"), "-p", "1.4", "-z", "0.05"]
+        out,err = Popen(naccessCmd,stdout=PIPE,stderr=PIPE).communicate()
+        if err: logger.exit_program(module_name="Naccess",msg="Naccess encountered an error: %s Quitting." % err.strip("\n"),traceback=False)
+        try:
+            for msg in out.split("\n"):
+                if msg:
+                    logger.debug(module_name="Naccess",msg=msg)
+        except AttributeError:
+            pass
+
+        os.chdir(self.program_dir)
+        return
