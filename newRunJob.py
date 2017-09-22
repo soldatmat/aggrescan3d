@@ -8,6 +8,7 @@ import pdb
 import AggPlot
 import appendA3DToPdb as aatp
 import re,json
+from agg3D import run as runAggrescan3D
 
 
 __all__=["Job"]
@@ -37,7 +38,8 @@ class Job:
                                     msg="The --overwrite options was seen. \nStopping the program to avoid overwriting files (workdir exists and contains output.pdb).",
                                     traceback=False)
             else:
-                logger.warning(module_name=_name,msg='Working directory already exists (Possibly overwriting previous results)')
+                logger.warning(module_name=_name,
+                               msg='Working directory already exists (possibly overwriting previous results -ow to prevent this behavior)')
         else:
             os.mkdir(self.work_dir)
         try:
@@ -72,6 +74,7 @@ class Job:
 
     def runJob(self):
         logger.info(module_name=_name,msg='Starting aggrescan3d job on: %s' % self.protein)
+        logger.info(module_name=_name, msg="Creating pdb object from: %s" % self.protein)
         pdbObj = pdb.Pdb(self.protein,output=join(self.work_dir,'input.pdb'),chain=self.chain)
         pdbObj.validate()
         pdbObj.savePdbFile(path=join(self.tmp_dir,"input.pdb"))
@@ -87,6 +90,10 @@ class Job:
         else:
             self.runAnalysis()
             self.runNaccess()
+            if self.naccess:
+                self.runNaccess()
+            else:
+                self.runFreeSasa()
             self.runAggrescan()
             self.postProcessing()
             self.cleanup()
@@ -210,20 +217,30 @@ class Job:
 
     def runAggrescan(self):
         os.chdir(self.work_dir)
+        logger.info(module_name=_name, msg="Starting Aggrescan3D" )
+        logger.debug(module_name=_name,msg="Running Aggrescan3D program on %s" % abspath("folded.pdb"))
         matrixDir = join(self.program_dir,"matrices","aggrescan.mat")
-        aggCmd = [join(self.program_dir,"aggrescan_3D"),"folded.pdb", matrixDir, str(self.distance), self.tmp_dir ]
-        out,err = Popen(aggCmd, stdout=PIPE,stderr=PIPE).communicate()
-        if err:
-            logger.critical(module_name="Aggrescan",msg=err)
-            logger.exit_program(module_name="Aggrescan",msg="Aggrescan encountered an error. Quitting.",traceback=False)
-        logger.to_file(filename=join(self.tmp_dir,"input_output"),content=out,allowErr=False)
+        out = runAggrescan3D("folded.pdb",matrixDir,self.distance, self.tmp_dir,naccess=self.naccess)
+        logger.to_file(filename=join(self.tmp_dir, "input_output"), content=out, allowErr=False)
         os.chdir(self.program_dir)
+        pass
+
+    def runFreeSasa(self):
+        os.chdir(self.tmp_dir)
+        sasaDir = join(self.program_dir,"freesasa-2.0.1","src","freesasa")
+        sasaCmd = [sasaDir,"--resolution", "100",join(self.work_dir,"folded.pdb"), "--radii", "naccess", "--format", "pdb","--format","rsa"]
+        logger.debug(module_name="freeSasa", msg="Starting freeSasa with %s" % " ".join(sasaCmd))
+        out,err = Popen(sasaCmd,stdout=PIPE,stderr=PIPE).communicate()
+        if err: logger.exit_program(module_name="freeSasa",msg="freeSasa encountered an error: %s Quitting." % err.strip("\n"),traceback=False)
+        logger.to_file(filename="sasa.out",content=out,allowErr=False)
+        os.chdir(self.program_dir)
+        return
 
     def runNaccess(self):
         os.chdir(self.tmp_dir)
-
         naccessDir = join(self.program_dir,"naccess2.1.1","naccess")
         naccessCmd = [naccessDir,join(self.work_dir,"folded.pdb"), "-p", "1.4", "-z", "0.05"]
+        logger.debug(module_name=_name,msg="running naccess program with %s" % " ".join(naccessCmd))
         out,err = Popen(naccessCmd,stdout=PIPE,stderr=PIPE).communicate()
         if err: logger.exit_program(module_name="Naccess",msg="Naccess encountered an error: %s Quitting." % err.strip("\n"),traceback=False)
         try:
@@ -235,3 +252,16 @@ class Job:
 
         os.chdir(self.program_dir)
         return
+
+
+
+    # def runAggrescanOldBinary(self):
+    #     os.chdir(self.work_dir)
+    #     matrixDir = join(self.program_dir,"matrices","aggrescan.mat")
+    #     aggCmd = [join(self.program_dir,"aggrescan_3D"),"folded.pdb", matrixDir, str(self.distance), self.tmp_dir ]
+    #     out,err = Popen(aggCmd, stdout=PIPE,stderr=PIPE).communicate()
+    #     if err:
+    #         logger.critical(module_name="Aggrescan",msg=err)
+    #         logger.exit_program(module_name="Aggrescan",msg="Aggrescan encountered an error. Quitting.",traceback=False)
+    #     logger.to_file(filename=join(self.tmp_dir,"input_output"),content=out,allowErr=False)
+    #     os.chdir(self.program_dir)

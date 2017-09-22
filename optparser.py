@@ -98,6 +98,12 @@ def parse(options):
                         action='store_true',
                         help="""Coming soon""")
 
+    parser.add_argument('-n',
+                        '--naccess',
+                        default=False,
+                        action='store_true',
+                        help="""Probably temporary - run the simulation with naccess instead of freeSasa""")
+
     read = parser.parse_args(options)
     data,mut = [],[]
     if read.config_file:
@@ -116,6 +122,7 @@ def parse(options):
         'verbose' : read.verbose,
         'chain'   : read.chain,
         'pymol'   : read.pymol,
+        'naccess' : read.naccess
     }
 
     return options
