@@ -124,6 +124,12 @@ class Job:
             shutil.move("RepairPDB_input_1.pdb","input.pdb")
         except IOError:
             pass
+
+        with open("Dif_BuildModel_RepairPDB_input.fxout",'r') as enelog:
+            d = enelog.readlines()[-1]
+            d = d.split()[1] + " kcal/mol"
+            logger.to_file(filename=join(self.work_dir,"MutantEnergyDiff"),content=d)
+
         try:
             os.mkdir(join(self.work_dir,"foldxOutput"))
         except OSError:
@@ -131,8 +137,6 @@ class Job:
 
         shutil.move("Stability_RepairPDB_input.fxout",join(self.work_dir,"foldxOutput/Stability_RepairPDB_input.fxout"))
         shutil.move("Dif_BuildModel_RepairPDB_input.fxout",join(self.work_dir,"foldxOutput/Dif_BuildModel_RepairPDB_input.fxout"))
-
-
 
     def runAnalysis(self):
         os.chdir(self.tmp_dir)
@@ -260,7 +264,7 @@ class Job:
         for argName,argValue in config.items():
             if type(argValue) == list:
                 for mutation in argValue:
-                    tmp += json.dumps(mutation)+"\n" #assuming its a mutation entry, which should be true
+                    tmp += json.dumps(mutation)+"\n" #assuming its a mutation entry, which should be dumps'able
             elif argValue:
                 tmp +="%s : %s\n" % (argName,argValue)
         logger.to_file(filename=join(self.work_dir,"config.ini"),content=tmp )
@@ -268,7 +272,7 @@ class Job:
     def createMovie(self):
         '''First uses paintit.py to create movie frame png, then run avconv to create a movie'''
         os.chdir(self.tmp_dir)
-        pymCmd = [join(self.program_dir,"painti.py"), "-- s", "input.pdb","input_output",self.tmp_dir]
+        pymCmd = [join(self.program_dir,"paintit.py"), "-- s", "input.pdb","input_output",self.tmp_dir]
         try:
             out,err = Popen(pymCmd,stdout=PIPE,stderr=PIPE).communicate()
             if err:
@@ -304,7 +308,10 @@ class Job:
                     if ".png" in f:
                         os.remove(f)
 
-    # def runAggrescanOldBinary(self):
+
+
+
+                # def runAggrescanOldBinary(self):
     #     os.chdir(self.work_dir)
     #     matrixDir = join(self.program_dir,"matrices","aggrescan.mat")
     #     aggCmd = [join(self.program_dir,"aggrescan_3D"),"folded.pdb", matrixDir, str(self.distance), self.tmp_dir ]
