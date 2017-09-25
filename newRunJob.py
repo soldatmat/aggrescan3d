@@ -26,7 +26,7 @@ class Job:
         self.program_dir = abspath(os.getcwd())
         self.work_dir = abspath(self.work_dir)
         self.tmp_dir = join(self.work_dir,"tmp")
-        #TODO save config in workdir
+        self.save_config(config=config)
 
         if exists(self.work_dir):
             if not isdir(self.work_dir):
@@ -253,7 +253,15 @@ class Job:
         os.chdir(self.program_dir)
         return
 
-
+    def save_config(self,config):
+        tmp = ""
+        for argName,argValue in config.items():
+            if type(argValue) == list:
+                for mutation in argValue:
+                    tmp += json.dumps(mutation)+"\n" #assuming its a mutation entry, which should be true
+            elif argValue:
+                tmp +="%s : %s\n" % (argName,argValue)
+        logger.to_file(filename=join(self.work_dir,"config.ini"),content=tmp )
 
     # def runAggrescanOldBinary(self):
     #     os.chdir(self.work_dir)
