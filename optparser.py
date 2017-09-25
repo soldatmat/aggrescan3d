@@ -29,7 +29,7 @@ def parse(options):
                         metavar='',
                         type=str,
                         help='''Input file with specified config options. One can specify a config file and some additional flags
-                            The config file has priority over command line options. 
+                            Command line options have priority over config file. 
                             It is necessary to provide a mutation table in a file if one wants to use the mutation option
                             For further help on creating config files please refer to configReadme.ini''')
 
@@ -109,8 +109,8 @@ def parse(options):
     if read.config_file:
         data,mut = parseConfigFile(read.config_file)
 
-    options.extend(data)
-    read=parser.parse_args(options)
+    data.extend(options)
+    read = parser.parse_args(data)
 
     options = {
         'protein' : read.protein,

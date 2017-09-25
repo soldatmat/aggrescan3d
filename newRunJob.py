@@ -26,7 +26,7 @@ class Job:
         self.program_dir = abspath(os.getcwd())
         self.work_dir = abspath(self.work_dir)
         self.tmp_dir = join(self.work_dir,"tmp")
-        self.save_config(config=config)
+
 
         if exists(self.work_dir):
             if not isdir(self.work_dir):
@@ -47,6 +47,7 @@ class Job:
         except OSError:
             pass
 
+        self.save_config(config=config)
         self.fold_dir = join(self.program_dir, "FoldX3.0")
         self.fold_input = (
             "<TITLE>FOLDX_runscript;\n"
@@ -89,12 +90,13 @@ class Job:
             pass
         else:
             self.runAnalysis()
-            self.runNaccess()
             if self.naccess:
                 self.runNaccess()
             else:
                 self.runFreeSasa()
             self.runAggrescan()
+            if self.pymol:
+                self.createMovie()
             self.postProcessing()
             self.cleanup()
 
@@ -262,6 +264,45 @@ class Job:
             elif argValue:
                 tmp +="%s : %s\n" % (argName,argValue)
         logger.to_file(filename=join(self.work_dir,"config.ini"),content=tmp )
+
+    def createMovie(self):
+        '''First uses paintit.py to create movie frame png, then run avconv to create a movie'''
+        os.chdir(self.tmp_dir)
+        pymCmd = [join(self.program_dir,"painti.py"), "-- s", "input.pdb","input_output",self.tmp_dir]
+        try:
+            out,err = Popen(pymCmd,stdout=PIPE,stderr=PIPE).communicate()
+            if err:
+                logger.critical(module_name="pyMol",
+                                        msg="Pymol encountered an error: %s Movie creation failed." % err.strip("\n"))
+                return
+        except OSError as e:
+            logger.debug(module_name="pyMol",msg="Pymol error when run with: %s" % " ".join(pymCmd))
+            logger.debug(module_name="pyMol",msg="Exception caught: %s" % e)
+            logger.critical(module_name="pyMol",msg="OSError while launching pymol. Perhaps it's not installed?")
+            return
+        try:
+            avCmds = []
+            avCmds.append('avconv  -r 8 -i mov%05d.png  -vcodec libx264 -pix_fmt yuv420p -profile:v baseline -preset slower -crf 18 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.mp4')
+            avCmds.append('avconv  -r 8 -i mov%05d.png -q 5 -pix_fmt yuv420p -acodec none -vcodec libtheora clip.ogv')
+            avCmds.append('avconv  -r 8 -i mov%05d.png -c:v libvpx -c:a libvorbis -pix_fmt yuv420p -b:v 2M -crf 5 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.webm')
+            avCmds.append('avconv  -r 8 -i mov%05d.png -c:v libvpx -c:a libvorbis -pix_fmt yuv420p -quality good -b:v 2M -crf 5 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.webm')
+            for cmd in avCmds:
+                out,err = Popen(cmd,stdout=PIPE, stderr=PIPE,shell=True).communicate()
+                if err:
+                    logger.debug(module_name="Avconv", msg="Avconv error when run with: %s" % " ".join(cmd))
+                    logger.critical(module_name="Avconv",
+                                    msg="Avconv encountered an error: %s Movie creation failed." % err.strip("\n"))
+                    break
+
+        except OSError as e:
+            logger.debug(module_name="Avconv",msg="Exception caught: %s" % e)
+            logger.critical(module_name="Avconv",msg="OSError while launching avconv. Perhaps it's not installed?")
+
+        finally:
+                fileList = os.listdir(self.tmp_dir)
+                for f in fileList:
+                    if ".png" in f:
+                        os.remove(f)
 
     # def runAggrescanOldBinary(self):
     #     os.chdir(self.work_dir)
