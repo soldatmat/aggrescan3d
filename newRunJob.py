@@ -23,10 +23,8 @@ class Job:
             setattr(self,argName,argValue)
             logger.debug(module_name=_name,msg="Setting %s to %s" % (argName,argValue))
 
-        self.program_dir = abspath(os.getcwd())
         self.work_dir = abspath(self.work_dir)
         self.tmp_dir = join(self.work_dir,"tmp")
-
 
         if exists(self.work_dir):
             if not isdir(self.work_dir):

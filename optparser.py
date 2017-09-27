@@ -5,6 +5,8 @@ from os.path import abspath
 import json
 import re
 import logger
+from pkg_resources import resource_filename
+
 
 _name = "AggParser"
 
@@ -112,6 +114,10 @@ def parse(options):
     data.extend(options)
     read = parser.parse_args(data)
 
+    magic = resource_filename('aggrescan3d','data/program_dir.txt')
+    with open(magic,'r') as f:
+        program_dir = f.read().strip()
+
     options = {
         'protein' : read.protein,
         'dynamic' : read.dynamic,
@@ -122,7 +128,8 @@ def parse(options):
         'verbose' : read.verbose,
         'chain'   : read.chain,
         'pymol'   : read.pymol,
-        'naccess' : read.naccess
+        'naccess' : read.naccess,
+        'program_dir' : program_dir
     }
 
     return options
