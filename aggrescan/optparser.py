@@ -114,7 +114,7 @@ def parse(options):
     data.extend(options)
     read = parser.parse_args(data)
 
-    magic = resource_filename('aggrescan3d','data/program_dir.txt')
+    magic = resource_filename('aggrescan','data/program_dir.txt')
     with open(magic,'r') as f:
         program_dir = f.read().strip()
 
