@@ -80,8 +80,8 @@ class Job:
         shutil.copyfile(join(self.program_dir,"rotabase.txt"),join(self.tmp_dir,"rotabase.txt"))
 
         if self.mutate:
-            mutation = self.findMutations(pdbObj=pdbObj)
-            self.runMutation(mutate=mutation)
+           mutation = self.findMutations(pdbObj=pdbObj)
+           self.runMutation(mutate=mutation)
 
         if self.dynamic:
             #TODO implement when new cabsflex is available
@@ -270,35 +270,41 @@ class Job:
     def createMovie(self):
         '''First uses paintit.py to create movie frame png, then run avconv to create a movie'''
         os.chdir(self.tmp_dir)
-        pymCmd = [join(self.program_dir,"paintit.py"), "-- s", "input.pdb","input_output",self.tmp_dir]
+        pymCmd = "pymol -qc %s -- s input.pdb input_output ." % join(self.program_dir,"paintit.py")
+        logger.debug(module_name="pyMol",msg="Pymol ran with: %s" % pymCmd)
+
         try:
-            out,err = Popen(pymCmd,stdout=PIPE,stderr=PIPE).communicate()
+            out,err = Popen(pymCmd,stdout=PIPE,stderr=PIPE,shell=True).communicate()
             if err:
                 logger.critical(module_name="pyMol",
                                         msg="Pymol encountered an error: %s Movie creation failed." % err.strip("\n"))
                 return
         except OSError as e:
-            logger.debug(module_name="pyMol",msg="Pymol error when run with: %s" % " ".join(pymCmd))
             logger.debug(module_name="pyMol",msg="Exception caught: %s" % e)
             logger.critical(module_name="pyMol",msg="OSError while launching pymol. Perhaps it's not installed?")
             return
+        logger.debug(module_name="Pymol",msg="Pymol returned: \n%s" % out)
+        #TODO tylko jedn typ pliku, do wybrania z opcji 
         try:
             avCmds = []
             avCmds.append('avconv  -r 8 -i mov%05d.png  -vcodec libx264 -pix_fmt yuv420p -profile:v baseline -preset slower -crf 18 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.mp4')
-            avCmds.append('avconv  -r 8 -i mov%05d.png -q 5 -pix_fmt yuv420p -acodec none -vcodec libtheora clip.ogv')
             avCmds.append('avconv  -r 8 -i mov%05d.png -c:v libvpx -c:a libvorbis -pix_fmt yuv420p -b:v 2M -crf 5 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.webm')
-            avCmds.append('avconv  -r 8 -i mov%05d.png -c:v libvpx -c:a libvorbis -pix_fmt yuv420p -quality good -b:v 2M -crf 5 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.webm')
             for cmd in avCmds:
+                logger.debug(module_name="Avconv", msg="Avconv ran with: %s" % cmd)
                 out,err = Popen(cmd,stdout=PIPE, stderr=PIPE,shell=True).communicate()
                 if err:
-                    logger.debug(module_name="Avconv", msg="Avconv error when run with: %s" % " ".join(cmd))
-                    logger.critical(module_name="Avconv",
-                                    msg="Avconv encountered an error: %s Movie creation failed." % err.strip("\n"))
-                    break
+                    logger.debug(module_name="Avconv",
+                                    msg="Avconv output: %s" % err.strip("\n"))
+            shutil.move("clip.mp4", join(self.work_dir,"clip.mp4"))
+            shutil.move("clip.webm", join(self.work_dir,"clip.webm"))
 
         except OSError as e:
-            logger.debug(module_name="Avconv",msg="Exception caught: %s" % e)
             logger.critical(module_name="Avconv",msg="OSError while launching avconv. Perhaps it's not installed?")
+            logger.debug(module_name="Avconv",msg="Exception caught: %s" % e)
+
+        except IOError as e2:
+            logger.critical(module_name="Avconv", msg="Couldn't move the clip to working directory. Movie creation likely failed")
+            logger.debug(module_name="Avconv",msg="Exception caught: %s" % e2)
 
         finally:
                 fileList = os.listdir(self.tmp_dir)

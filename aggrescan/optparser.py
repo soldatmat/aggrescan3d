@@ -19,6 +19,7 @@ _shorts = {
     'ow': 'overwrite',
     'v' : 'verbose',
     'ch': 'chain',
+    'novalue':'pymol'
 }
 
 def parse(options):
@@ -164,11 +165,18 @@ def parseConfigFile(filename):
                         option, value = match.groups()
                         option = option.strip()
                         if option in _shorts.values():
-                            parsed.append("--"+option)
-                            parsed.append(value.strip())
+                            if value.strip() != "True":
+                                parsed.append("--"+option)
+                                parsed.append(value.strip())
+                            else:
+                                parsed.append("--"+option)
                         elif option in _shorts.keys():
-                            parsed.append("-"+option)
-                            parsed.append(value.strip())
+                            if value.strip() != "True":
+                                parsed.append("-"+option)
+                                parsed.append(value.strip())
+                            else:
+                                parsed.append("-"+option)
+
                         else:
                             logger.warning(module_name=_name,msg="option: %s seen in config file not recognized" % option)
                     elif line.strip() in _shorts.values():
