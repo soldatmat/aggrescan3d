@@ -35,7 +35,7 @@ python setup.py install --prefix=<PATH>
 
 Make sure you can write to <PATH> and that <PATH> is in $PYTHONPATH
 
-* to run Aggrescan3D simply type:
+### to run Aggrescan3D simply type:
 
 ```
 #!bash
