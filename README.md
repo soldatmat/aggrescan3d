@@ -18,7 +18,7 @@ This is a repository for Aggrescan3D standalone application.
 
 cd aggrescan3d
 ```
-####3 If you have root privileges and want to install Aggrescan3D systemwide run:
+####3 Depending on your privileges you might want to install Aggrescan3D systemwide run:
 
 ```
 #!bash
@@ -35,10 +35,11 @@ python setup.py install --prefix=<PATH>
 
 Make sure you can write to <PATH> and that <PATH> is in $PYTHONPATH
 
-### to run Aggrescan3D simply type:
+### To run Aggrescan3D simply type:
 
 ```
 #!bash
 aggrescan
 ```
 
+For a quick overview on program options and functionality please read and run provided configReadme.ini file and carefully go through the output it produces. 
