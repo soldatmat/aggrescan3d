@@ -1,9 +1,7 @@
 from setuptools import setup
-import os
+import os,sys
 
 _installation_path = os.path.abspath(os.path.join(os.getcwd(),"aggrescan","data"))
-print _installation_path
-
 try:
     os.mkdir("data")
 except OSError as e:
@@ -11,7 +9,7 @@ except OSError as e:
         pass
     else:
         print "Could not create data folder, perhaps you do not have writing permissions?"
-
+        sys.exit(1)
 
 with open(os.path.join(_installation_path,"program_dir.txt"),"w") as f:
     f.write(_installation_path)

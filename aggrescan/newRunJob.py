@@ -26,6 +26,7 @@ class Job:
         self.work_dir = abspath(self.work_dir)
         self.tmp_dir = join(self.work_dir,"tmp")
 
+
         if exists(self.work_dir):
             if not isdir(self.work_dir):
                 logger.exit_program(module_name=_name,
@@ -201,7 +202,7 @@ class Job:
                     found = True
                     break
             if not found:
-                logger.critical(module_name=_name, msg="Could not find the requested mutation: %s" % json.dumps(row))
+                logger.warning(module_name=_name, msg="Could not find the requested mutation: %s" % json.dumps(row))
         if len(to_mutate) == 0:
             logger.exit_program(module_name=_name, msg="Mutations table provided but parsing failed")
         mutation = ",".join(to_mutate).strip() + ";"
@@ -321,9 +322,8 @@ class Job:
                     if ".png" in f:
                         os.remove(f)
 
-
-
-
+    def get_tempdir(self):
+        return self.tmp_dir
                 # def runAggrescanOldBinary(self):
     #     os.chdir(self.work_dir)
     #     matrixDir = join(self.program_dir,"matrices","aggrescan.mat")

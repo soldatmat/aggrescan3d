@@ -1,7 +1,7 @@
 import os,sys
 from time import time, strftime, gmtime
 import textwrap
-#TODO zmienic na 0-4
+
 _name = "Logger"
 
 colors = {
@@ -16,19 +16,19 @@ colors = {
 
 log_levels = {
 
-   -1: "CRITICAL",
-    0: "WARNING",
-    1: "INFO",
-    2: "OUT FILES",
-    3: "DEBUG"
+    0: "CRITICAL",
+    1: "WARNING",
+    2: "INFO",
+    3: "OUT FILES",
+    4: "DEBUG"
 }
 
 color_prefix = {
-   -1: colors["red"] + "[CRITICAL]" + colors["end"],
-    0: colors["yellow"] + "[WARNING]" + colors["end"],
-    1: colors["blue"] + "[INFO]" + colors["end"],
-    2: colors["purple"] + "[OUT FILES]" + colors["end"],
-    3: colors["green"] + "[DEBUG]" + colors["end"],
+    0: colors["red"] + "[CRITICAL]" + colors["end"],
+    1: colors["yellow"] + "[WARNING]" + colors["end"],
+    2: colors["blue"] + "[INFO]" + colors["end"],
+    3: colors["purple"] + "[OUT FILES]" + colors["end"],
+    4: colors["green"] + "[DEBUG]" + colors["end"],
 }
 
 _init_time = time()
@@ -41,14 +41,14 @@ else: prefix = log_levels
 def setup_log_level(new_level):
     """
 
-    :param new_level: int between -1 and 3 deciding on how verbose the program should be
+    :param new_level: int between 0 and 4 deciding on how verbose the program should be
     :return:
     """
     global log_level
-    if type(new_level) is int and new_level < 4 and new_level >= -1:
+    if type(new_level) is int and new_level < 5 and new_level >= 0:
         log_level = new_level
     else:
-        warning(module_name=_name,msg="Verbose should be a number between -1 and 3")
+        warning(module_name=_name,msg="Verbose should be a number between 0 and 4")
     info(module_name=_name ,msg="Verbosity set to: " + str(log_level) + " - " + log_levels[log_level])
 
 def coloring(color_name = "blue", msg = ""):
@@ -76,19 +76,19 @@ def log(module_name = "MISC", msg = "Processing ", l_level = 1, out = stream):
             out.flush()
 
 def critical(module_name ="Logger", msg = ""):
-    log(module_name=module_name, msg=msg, l_level=-1)
-
-def warning(module_name = "Logger", msg = ""):
     log(module_name=module_name, msg=msg, l_level=0)
 
-def info(module_name = "Logger", msg = ""):
+def warning(module_name = "Logger", msg = ""):
     log(module_name=module_name, msg=msg, l_level=1)
 
-def log_file(module_name = "Logger", msg = ""):
+def info(module_name = "Logger", msg = ""):
     log(module_name=module_name, msg=msg, l_level=2)
 
-def debug(module_name = "Logger", msg = ""):
+def log_file(module_name = "Logger", msg = ""):
     log(module_name=module_name, msg=msg, l_level=3)
+
+def debug(module_name = "Logger", msg = ""):
+    log(module_name=module_name, msg=msg, l_level=4)
 
 def to_file(filename='',content='',msg='',allowErr=True,traceback=True,exc=None):
     """
@@ -117,7 +117,7 @@ def to_file(filename='',content='',msg='',allowErr=True,traceback=True,exc=None)
 def exit_program(module_name =_name, msg="Shutting down",traceback=True,exc=None):
     '''In debug mode Exception is raised unless specifically prevented '''
     critical(module_name=module_name,msg=msg)
-    if log_level > 2 and traceback:
+    if log_level > 3 and traceback:
         debug(module_name=module_name, msg="Raising Exception to provide traceback")
         if exc:
             raise exc

@@ -17,7 +17,6 @@ def doMagic(a3d="",pdb="",workDir=""):
                aa = aa_dict[r[3]]
                v = "%6.2f" %(float(r[4]))
                resa = "%3s %1s%4s" % (aa,r[1],r[2])
-               #resa = "%3s %1s%4d" % (aa,r[1],int(r[2]))
                block =  re.sub(r'(?<=^ATOM.{13}'+resa+'.{34})(.*)$', v, block, flags=re.M)
 
            logger.to_file(filename=os.path.join(workDir,"output.pdb"),content=block)
