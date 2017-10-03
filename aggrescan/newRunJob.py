@@ -14,7 +14,7 @@ from agg3D import run as runAggrescan3D
 __all__=["Job"]
 _name = "runJob"
 
-
+#TODO reorganizacja plotowania, postprocessingu, etc
 
 class Job:
 
@@ -80,24 +80,24 @@ class Job:
         pdbObj.savePdbFile(path=join(self.tmp_dir,"input.pdb"))
         shutil.copyfile(join(self.program_dir,"rotabase.txt"),join(self.tmp_dir,"rotabase.txt"))
 
-        if self.mutate:
-           mutation = self.findMutations(pdbObj=pdbObj)
-           self.runMutation(mutate=mutation)
-
-        if self.dynamic:
-            #TODO implement when new cabsflex is available
-            pass
+        if self.nofold:
+            logger.info(module_name=_name,msg="nofold option used. Treating input pdb file as it was already folded.")
+            pdbObj.savePdbFile(path=join(self.work_dir, "folded.pdb"))
         else:
+            if self.mutate:
+               mutation = self.findMutations(pdbObj=pdbObj)
+               self.runMutation(mutate=mutation)
             self.runAnalysis()
-            if self.naccess:
-                self.runNaccess()
-            else:
-                self.runFreeSasa()
-            self.runAggrescan()
-            if self.movie:
-                self.createMovie()
-            self.postProcessing()
-            self.cleanup()
+
+        if self.naccess:
+            self.runNaccess()
+        else:
+            self.runFreeSasa()
+        self.runAggrescan()
+        if self.movie:
+            self.createMovie()
+        self.postProcessing()
+        self.cleanup()
 
     def runMutation(self,mutate=""):
         os.chdir(self.tmp_dir)
@@ -211,14 +211,6 @@ class Job:
 
     def cleanup(self):
         shutil.move(join(self.tmp_dir,"A3D.csv"),join(self.work_dir,"A3D.csv"))
-        try:
-            if logger.log_level < 2:
-                shutil.rmtree(self.tmp_dir)
-                logger.info(module_name=_name, msg="Removing tmp directory")
-            else:
-                logger.log_file(module_name=_name, msg="Verbosity higher than 1 - temporary files kept in %s" % self.tmp_dir)
-        except OSError as e:
-            logger.exit_program(module_name=_name,msg="Failed to remove temporary files. Quitting.",exc=e)
 
     def runAggrescan(self):
         os.chdir(self.work_dir)
@@ -286,15 +278,16 @@ class Job:
             return
         logger.debug(module_name="Pymol",msg="Pymol returned: \n%s" % out)
         #TODO tylko jedn typ pliku, do wybrania z opcji 
-	self.movie = self.movie.strip()
-	if self.movie == "mp4":
-	    avCmd = 'avconv  -r 8 -i mov%05d.png  -vcodec libx264 -pix_fmt yuv420p -profile:v baseline -preset slower -crf 18 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.mp4' 
+        self.movie = self.movie.strip()
+        if self.movie == "mp4":
+            avCmd = 'avconv  -r 8 -i mov%05d.png  -vcodec libx264 -pix_fmt yuv420p -profile:v baseline -preset slower -crf 18 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.mp4'
             logger.info(module_name="Movie",msg="Creting movie with %s format" % self.movie)
         elif self.movie == "webm":
-	    avCmd = 'avconv  -r 8 -i mov%05d.png -c:v libvpx -c:a libvorbis -pix_fmt yuv420p -b:v 2M -crf 5 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.webm'	
+            avCmd = 'avconv  -r 8 -i mov%05d.png -c:v libvpx -c:a libvorbis -pix_fmt yuv420p -b:v 2M -crf 5 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.webm'
             logger.info(module_name="Movie",msg="Creting movie with %s format" % self.movie)
-	else:
-	    logger.warning(module_name="Movie",msg="Wrong movie format specified: %s Using webm instead." % self.movie)
+        else:
+            logger.warning(module_name="Movie",msg="Wrong movie format specified: %s Using webm instead." % self.movie)
+            avCmd = 'avconv  -r 8 -i mov%05d.png -c:v libvpx -c:a libvorbis -pix_fmt yuv420p -b:v 2M -crf 5 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.webm'
             self.movie = "webm"
 
         try:
@@ -303,9 +296,9 @@ class Job:
             if err:
                 logger.debug(module_name="Avconv",
                                     msg="Avconv output: %s" % err.strip("\n"))
-	    if self.movie == "mp4":
-	        shutil.move("clip.mp4", join(self.work_dir,"clip.mp4"))
- 	    else:
+            if self.movie == "mp4":
+                shutil.move("clip.mp4", join(self.work_dir,"clip.mp4"))
+            else:
                 shutil.move("clip.webm", join(self.work_dir,"clip.webm"))
 
         except OSError as e:
