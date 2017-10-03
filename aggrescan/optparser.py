@@ -13,13 +13,13 @@ _name = "AggParser"
 _shorts = {
     'p' : 'protein',
     'd' : 'dynamic',
-    'm' : 'mutate',
     'dist': 'distance',
     'w' : 'work_dir',
     'ow': 'overwrite',
     'v' : 'verbose',
     'ch': 'chain',
-    'novalue':'pymol'
+    'nof' : 'nofold',
+    'm' : 'movie',
 }
 
 def parse(options):
@@ -48,16 +48,6 @@ def parse(options):
                         action='store_true',
                         help='Not yet implemented')
 
-    parser.add_argument('-m',
-                        '--mutate',
-                        metavar='',
-                        default=False,
-                        help='''If you want to use mutants in your simulations please use this option 
-                            to provide a mutation table within an options file. Short example:
-                            {'idx': '1', 'chain': 'A', 'oldres': 'M', 'newres': 'W'}
-                            {'idx': '2', 'chain': 'B', 'oldres': 'T', 'newres': 'P'}
-                            Please make sure each mutant is separated by a newline. 
-                             ''')
 
     parser.add_argument('-dist',
                         '--distance',
@@ -80,6 +70,13 @@ def parse(options):
                         help="""If the working directory already exists and contains an output.pdb file 
                         this will stop the program to prevent overwriting possible results that might be there""")
 
+    parser.add_argument('-nof',
+                        '--nofold',
+                        default=False,
+                        action='store_true',
+                        help="""The program will not attempt to run foldX on the provided pdb file or code.
+				 Instead the input structure will be directly used in the accessability calculations """)
+
     parser.add_argument('-v',
                         '--verbose',
                         metavar='',
@@ -96,11 +93,14 @@ def parse(options):
                         type=str,
                         help="""Currently not implemented""")
 
-    parser.add_argument('--pymol',
-                        default=False,
-                        action='store_true',
-                        help="""Coming soon""")
-
+    parser.add_argument('-m',
+                        '--movie',
+                        metavar='',
+                        default='',
+                        type=str,
+                        help="""Create a short movie of the result protein. Available formats: mp4, webm
+				Usage: -m mp4
+				Please note pymol and avconv are used and need to be installed for this option to work""")
     parser.add_argument('-n',
                         '--naccess',
                         default=False,
@@ -128,9 +128,11 @@ def parse(options):
         'overwrite': read.overwrite,
         'verbose' : read.verbose,
         'chain'   : read.chain,
-        'pymol'   : read.pymol,
+        'movie'   : read.movie,
         'naccess' : read.naccess,
-        'program_dir' : program_dir
+        'program_dir' : program_dir,
+	"nofold" : read.nofold,
+		
     }
 
     return options

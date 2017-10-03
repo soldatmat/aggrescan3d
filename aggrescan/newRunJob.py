@@ -93,7 +93,7 @@ class Job:
             else:
                 self.runFreeSasa()
             self.runAggrescan()
-            if self.pymol:
+            if self.movie:
                 self.createMovie()
             self.postProcessing()
             self.cleanup()
@@ -285,18 +285,27 @@ class Job:
             return
         logger.debug(module_name="Pymol",msg="Pymol returned: \n%s" % out)
         #TODO tylko jedn typ pliku, do wybrania z opcji 
+	self.movie = self.movie.strip()
+	if self.movie == "mp4":
+	    avCmd = 'avconv  -r 8 -i mov%05d.png  -vcodec libx264 -pix_fmt yuv420p -profile:v baseline -preset slower -crf 18 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.mp4' 
+            logger.info(module_name="Movie",msg="Creting movie with %s format" % self.movie)
+        elif self.movie == "webm":
+	    avCmd = 'avconv  -r 8 -i mov%05d.png -c:v libvpx -c:a libvorbis -pix_fmt yuv420p -b:v 2M -crf 5 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.webm'	
+            logger.info(module_name="Movie",msg="Creting movie with %s format" % self.movie)
+	else:
+	    logger.warning(module_name="Movie",msg="Wrong movie format specified: %s Using webm instead." % self.movie)
+            self.movie = "webm"
+
         try:
-            avCmds = []
-            avCmds.append('avconv  -r 8 -i mov%05d.png  -vcodec libx264 -pix_fmt yuv420p -profile:v baseline -preset slower -crf 18 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.mp4')
-            avCmds.append('avconv  -r 8 -i mov%05d.png -c:v libvpx -c:a libvorbis -pix_fmt yuv420p -b:v 2M -crf 5 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.webm')
-            for cmd in avCmds:
-                logger.debug(module_name="Avconv", msg="Avconv ran with: %s" % cmd)
-                out,err = Popen(cmd,stdout=PIPE, stderr=PIPE,shell=True).communicate()
-                if err:
-                    logger.debug(module_name="Avconv",
+            logger.debug(module_name="Avconv", msg="Avconv ran with: %s" % avCmd)
+            out,err = Popen(avCmd,stdout=PIPE, stderr=PIPE,shell=True).communicate()
+            if err:
+                logger.debug(module_name="Avconv",
                                     msg="Avconv output: %s" % err.strip("\n"))
-            shutil.move("clip.mp4", join(self.work_dir,"clip.mp4"))
-            shutil.move("clip.webm", join(self.work_dir,"clip.webm"))
+	    if self.movie == "mp4":
+	        shutil.move("clip.mp4", join(self.work_dir,"clip.mp4"))
+ 	    else:
+                shutil.move("clip.webm", join(self.work_dir,"clip.webm"))
 
         except OSError as e:
             logger.critical(module_name="Avconv",msg="OSError while launching avconv. Perhaps it's not installed?")

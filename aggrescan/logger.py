@@ -1,7 +1,7 @@
 import os,sys
 from time import time, strftime, gmtime
 import textwrap
-
+#TODO zmienic na 0-4
 _name = "Logger"
 
 colors = {
