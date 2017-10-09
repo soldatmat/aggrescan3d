@@ -2,7 +2,7 @@ import os,sys
 from time import time, strftime, gmtime
 import textwrap
 import traceback as trace
-import StringIO
+
 
 _name = "Logger"
 
@@ -117,12 +117,15 @@ def to_file(filename='',content='',msg='',allowErr=True,traceback=True,exc=None)
         log_file(module_name=_name,msg = msg)
 
 def exit_program(module_name =_name, msg="Shutting down",traceback=True,exc=None):
-    '''Instead of raising the provided Exception this function will print traceback and exit the program '''
+    '''Instead of raising the provided Exception this function will print traceback and exit the program     '''
     critical(module_name=module_name,msg=msg)
     if log_level > 3 and traceback:
-        debug(module_name=module_name, msg="Exception caught. Printing traceback:")
-        for line in trace.format_stack():
-            stream.write(line)
+        if not exc:
+            raise
+        else:
+            debug(module_name=module_name, msg="Exception caught. Printing traceback:")
+            for line in trace.format_stack():
+                stream.write(line)
     sys.exit(1)
 
 

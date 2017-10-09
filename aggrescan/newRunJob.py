@@ -5,10 +5,9 @@ from subprocess import Popen,PIPE
 from os.path import exists, isdir, join, abspath,isfile
 import logger
 import pdb
-import AggPlot
-import appendA3DToPdb as aatp
 import re,json
 from agg3D import run as runAggrescan3D
+from postProcessing import prepare_output
 
 
 __all__=["Job"]
@@ -161,23 +160,10 @@ class Job:
         '''
         Attempts to catch any exception that might occur and raises it if the program is run with verbosity = 3
         '''
-        try:
-            plotData = AggPlot.get_scores(join(self.tmp_dir,"A3D.csv"))
-            AggPlot.makePlots(data=plotData,workDir=self.work_dir)
-        except Exception as e:
-            if logger.log_level > 2:
-                logger.exit_program(module_name="AggPlot",msg="Plotting failed, due to following error:",exc=e)
-            logger.critical(module_name="AggPlot", msg="Plotting failed")
-
-        try:
-            aatp.doMagic(a3d=join(self.tmp_dir,"A3D.csv"),pdb=join(self.work_dir,"folded.pdb"),workDir=self.work_dir)
-        except Exception as e:
-            if logger.log_level > 2:
-                logger.exit_program(module_name="AATP", msg="Appending Aggrescan results to pdb failed, due to following error:", exc=e)
-            logger.critical(module_name="AATP", msg="Appending Aggrescan results to pdb failed")
+        prepare_output(work_dir=self.work_dir,tmp_dir=self.tmp_dir)
         try:
             os.chdir(self.work_dir)
-            sedCmd = ["sed -i \'/^TER /d\' output.pdb"]
+            sedCmd = ["sed -i \'/^TER /d\' output.pdb"] #remove lines starting with TER
             out,err = Popen(sedCmd,stdout=PIPE,stderr=PIPE,shell=True).communicate()
             if err: logger.warning(module_name="sed",msg="sed reports an error while processing output.pdb: %s" % err)
             os.chdir(self.program_dir)
@@ -277,7 +263,7 @@ class Job:
             logger.critical(module_name="pyMol",msg="OSError while launching pymol. Perhaps it's not installed?")
             return
         logger.debug(module_name="Pymol",msg="Pymol returned: \n%s" % out)
-        #TODO tylko jedn typ pliku, do wybrania z opcji 
+
         self.movie = self.movie.strip()
         if self.movie == "mp4":
             avCmd = 'avconv  -r 8 -i mov%05d.png  -vcodec libx264 -pix_fmt yuv420p -profile:v baseline -preset slower -crf 18 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.mp4'
@@ -317,13 +303,4 @@ class Job:
 
     def get_tempdir(self):
         return self.tmp_dir
-                # def runAggrescanOldBinary(self):
-    #     os.chdir(self.work_dir)
-    #     matrixDir = join(self.program_dir,"matrices","aggrescan.mat")
-    #     aggCmd = [join(self.program_dir,"aggrescan_3D"),"folded.pdb", matrixDir, str(self.distance), self.tmp_dir ]
-    #     out,err = Popen(aggCmd, stdout=PIPE,stderr=PIPE).communicate()
-    #     if err:
-    #         logger.critical(module_name="Aggrescan",msg=err)
-    #         logger.exit_program(module_name="Aggrescan",msg="Aggrescan encountered an error. Quitting.",traceback=False)
-    #     logger.to_file(filename=join(self.tmp_dir,"input_output"),content=out,allowErr=False)
-    #     os.chdir(self.program_dir)
+
