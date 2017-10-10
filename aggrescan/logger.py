@@ -117,15 +117,22 @@ def to_file(filename='',content='',msg='',allowErr=True,traceback=True,exc=None)
         log_file(module_name=_name,msg = msg)
 
 def exit_program(module_name =_name, msg="Shutting down",traceback=True,exc=None):
-    '''Instead of raising the provided Exception this function will print traceback and exit the program     '''
+    """
+    Exits the program, depending on options might do it quietly, raise, or print traceback
+    :param module_name: string with  the calling module's name
+    :param msg: string, message to be printed when the program exits
+    :param traceback: bool, if log level is high traceback will be printed
+    :param exc: a specific exception passed by the caller
+    :return:
+    """
     critical(module_name=module_name,msg=msg)
     if log_level > 3 and traceback:
-        if not exc:
-            raise
-        else:
+        if exc:
             debug(module_name=module_name, msg="Exception caught. Printing traceback:")
             for line in trace.format_stack():
                 stream.write(line)
+        else:
+            raise
     sys.exit(1)
 
 

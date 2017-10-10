@@ -16,9 +16,10 @@ def runProgram():
         logger.info(module_name=_name,msg="Interrupted by user")
         sys.exit(1)
     except Exception as e:
-        logger.exit_program(module_name=_name,
-                                        msg="Unexpected Exception caught: %s" % e.message,
-                            exc=e)
+        logger.critical(module_name=_name,
+                                        msg="Unhandled Exception caught: %s. Raising" % e.message)
+        raise
+
     finally:
         if logger.log_level < 3:
             shutil.rmtree(a.get_tempdir())
