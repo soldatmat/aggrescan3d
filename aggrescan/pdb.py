@@ -285,7 +285,7 @@ class Pdb:
             if e not in allowed_seq:
                 logger.exit_program(module_name=_name,
                                     msg="Not supported amino acid: %s found in pdb file. Quitting." % e)
-        if self.chain != '' and not pdbObj.containsChain(self.chain):
+        if self.chain != '' and not self.containsChain(self.chain):
             logger.exit_program(module_name=_name,
                                 msg="Selected chain: %s not found in the pdb file. Quitting." % self.chain)
 
