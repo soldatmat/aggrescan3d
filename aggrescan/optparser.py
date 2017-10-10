@@ -20,6 +20,7 @@ _shorts = {
     'ch': 'chain',
     'nof' : 'nofold',
     'm' : 'movie',
+    'n' : 'naccess'
 }
 
 def parse(options):
@@ -101,6 +102,7 @@ def parse(options):
                         help="""Create a short movie of the result protein. Available formats: mp4, webm
 				Usage: -m mp4
 				Please note pymol and avconv are used and need to be installed for this option to work""")
+
     parser.add_argument('-n',
                         '--naccess',
                         default=False,

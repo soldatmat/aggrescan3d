@@ -42,6 +42,7 @@ def get_scores(out_file):
     dat = {}
     scores = {}
     stats = {}
+    resNumber = 1
     for chain_id in chains:
         dat[chain_id] = []
         scores[chain_id] = []
@@ -52,10 +53,10 @@ def get_scores(out_file):
         chain = line[1]
         label = line[3] + line[2]  # One letter code + residue ID
         aggScore = float(line[4])
-        resNumber = int(line[2])  # Consistent with server numbering?
         scores[chain].append(aggScore)
         if abs(aggScore) > 1e-10:  # Skip residues with 0 score
             dat[chain].append((resNumber, aggScore, label))
+        resNumber += 1
 
     for chain in chains:
         min3d = min(scores[chain])
