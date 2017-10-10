@@ -181,16 +181,21 @@ class Job:
             nn = str(row['newres'])
             ch = str(row['chain'])
             found = False
-            for r in t[ch]:
-                if r['resname'] == on and r['chain'] == ch \
-                        and r['residx'] == oi:
-                    to_mutate.append(on + ch + oi + nn)
-                    found = True
-                    break
+            try:
+                for r in t[ch]:
+                    if r['resname'] == on and r['chain'] == ch \
+                            and r['residx'] == oi:
+                        to_mutate.append(on + ch + oi + nn)
+                        found = True
+                        break
+            except KeyError:
+                logger.warning(module_name=_name,msg="Mutation %s likely tried to mutate a chain that doesn't exist." %json.dumps(row))
+                logger.info(module_name=_name,msg="Available chains: %s" % t.keys())
+
             if not found:
                 logger.warning(module_name=_name, msg="Could not find the requested mutation: %s" % json.dumps(row))
         if len(to_mutate) == 0:
-            logger.exit_program(module_name=_name, msg="Mutations table provided but parsing failed")
+            logger.exit_program(module_name=_name, msg="Mutations table provided but parsing failed",traceback=False)
         mutation = ",".join(to_mutate).strip() + ";"
         logger.debug(module_name=_name, msg="Mutation list: %s" % mutation)
         return mutation
