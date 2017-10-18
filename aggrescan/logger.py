@@ -40,18 +40,21 @@ stream = sys.stderr
 if color: prefix = color_prefix
 else: prefix = log_levels
 
-def setup_log_level(new_level):
+def setup_logger(new_level,new_stream):
     """
 
     :param new_level: int between 0 and 4 deciding on how verbose the program should be
     :return:
     """
-    global log_level
+    global log_level,stream
+    if new_stream != "sys.stderr" :
+        stream = open(new_stream,"a+")
     if type(new_level) is int and new_level < 5 and new_level >= 0:
         log_level = new_level
     else:
         warning(module_name=_name,msg="Verbose should be a number between 0 and 4")
     info(module_name=_name ,msg="Verbosity set to: " + str(log_level) + " - " + log_levels[log_level])
+
 
 def coloring(color_name = "blue", msg = ""):
     if color:
@@ -59,6 +62,7 @@ def coloring(color_name = "blue", msg = ""):
     return msg
 
 def log(module_name = "MISC", msg = "Processing ", l_level = 1, out = stream):
+    out = stream # TODO make the default work like that, also change coloring to account for file changes, also logfile in working dir
     if l_level <= log_level:
         t = gmtime(time() - _init_time)
         if len(msg) < 76:
@@ -135,4 +139,6 @@ def exit_program(module_name =_name, msg="Shutting down",traceback=True,exc=None
             raise
     sys.exit(1)
 
-
+def close_log():
+    if stream is not sys.stderr:
+        stream.close()

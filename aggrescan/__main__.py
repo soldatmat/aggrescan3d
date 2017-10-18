@@ -8,10 +8,11 @@ _name = "Main"
 
 def runProgram():
     options = opt.parse(options=sys.argv[1:])
-    logger.setup_log_level(new_level=options['verbose'])
+    logger.setup_logger(new_level=options['verbose'],new_stream=options['output'])
     a = Job(config=options)
     try:
         a.runJob()
+        logger.info(module_name="Main", msg="Simulation completed successfully.")
     except KeyboardInterrupt:
         logger.info(module_name=_name,msg="Interrupted by user")
         sys.exit(1)
@@ -23,8 +24,9 @@ def runProgram():
     finally:
         if logger.log_level < 3:
             shutil.rmtree(a.get_tempdir())
-            logger.info(module_name=_name, msg="Removing temporary files")
+            logger.log_file(module_name=_name, msg="Removing temporary files")
         else:
             logger.log_file(module_name=_name, msg="Verbosity higher than 2 - temporary files kept in %s" % a.get_tempdir())
-    logger.info(module_name="Main",msg="Simulation completed successfully. Quitting.")
+        logger.close_log()
+
 

@@ -20,7 +20,8 @@ _shorts = {
     'ch': 'chain',
     'nof' : 'nofold',
     'm' : 'movie',
-    'n' : 'naccess'
+    'n' : 'naccess',
+    'o' : 'output'
 }
 
 def parse(options):
@@ -63,6 +64,14 @@ def parse(options):
                         default=getcwd(),
                         type=str,
                         help="Sets the directory in which the simulation is performed")
+
+    parser.add_argument('-o',
+                        '--output',
+                        metavar='',
+                        default="sys.stderr",
+                        type=str,
+                        help="""Decides where the log messages are printed. Default value means they are redirected to 
+                                stderr, if a value is provided a file with that name will be created instead""")
 
     parser.add_argument('-ow',
                         '--overwrite',
@@ -133,8 +142,8 @@ def parse(options):
         'movie'   : read.movie,
         'naccess' : read.naccess,
         'program_dir' : program_dir,
-	"nofold" : read.nofold,
-		
+	    "nofold" : read.nofold,
+        'output' : read.output,
     }
 
     return options
