@@ -243,9 +243,9 @@ class Pdb:
 
     def savePdbFile(self,path=''):
         if path:
-            logger.to_file(filename=path, content=self.allatoms, allowErr=True)
+            logger.to_file(filename=path, content=self.allatoms, allow_err=True)
         else:
-            logger.to_file(filename=self.loc, content=self.allatoms, allowErr=True)
+            logger.to_file(filename=self.loc, content=self.allatoms, allow_err=True)
 
     def getPath(self):
         if os.path.isfile(self.loc):

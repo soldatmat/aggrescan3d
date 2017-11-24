@@ -1,31 +1,31 @@
 #!/usr/bin/env python
 import os
 import shutil
+import tarfile
+import re
+import json
 from subprocess import Popen,PIPE
-from os.path import exists, isdir, join, abspath,isfile
+from os.path import exists, isdir, join, abspath, isfile
 import logger
 import pdb
-import re,json
-from agg3D import run as runAggrescan3D
 from postProcessing import prepare_output
-
+from collections import OrderedDict
+from analysis import aggregation_analysis as analyze
+from dynamic_module import run_cabs
+from foldx_module import FoldxWrap as fold
+from glob import glob
 
 __all__=["Job"]
 _name = "runJob"
 
-#TODO reorganizacja plotowania, postprocessingu, etc
+#TODO reorganizacja w moduly
 
 class Job:
-
     def __init__(self,config):
         for argName,argValue in config.items():
             setattr(self,argName,argValue)
             logger.debug(module_name=_name,msg="Setting %s to %s" % (argName,argValue))
-
-        self.work_dir = abspath(self.work_dir)
-        self.tmp_dir = join(self.work_dir,"tmp")
-
-
+        self.config = config
         if exists(self.work_dir):
             if not isdir(self.work_dir):
                 logger.exit_program(module_name=_name,
@@ -46,57 +46,49 @@ class Job:
             pass
 
         self.save_config(config=config)
-        self.fold_dir = join(self.program_dir, "FoldX3.0")
-        self.fold_input = (
-            "<TITLE>FOLDX_runscript;\n"
-            "<JOBSTART>#;\n"
-            "<PDBS>input.pdb;\n"
-            "<BATCH>#;\n"
-            "<COMMANDS>FOLDX_commandfile;\n"
-            "<RepairPDB>#;\n"
-            "<END>#;\n"
-            "<OPTIONS>FOLDX_optionfile;\n"
-            "<Temperature>298;\n"
-            "<R>#;\n"
-            "<pH>7;\n"
-            "<IonStrength>0.050;\n"
-            "<water>-CRYSTAL;\n"
-            "<metal>-CRYSTAL;\n"
-            "<VdWDesign>2;\n"
-            "<OutPDB>true;\n"
-            "<pdb_hydrogens>false;\n"
-            "<END>#;\n"
-            "<JOBEND>#;\n"
-            "<ENDFILE>#;\n")
-        self.foldConfigFile = join(self.tmp_dir,"repairPDB.txt")
-        logger.to_file(filename=self.foldConfigFile,content=self.fold_input,allowErr=False)
+        if self.foldx:
+            self.foldx_handler = fold(foldx_dir="/home/olek/tests/aggrescan3d/aggrescan/data/FoldX3.0",script_dir=self.program_dir)
 
     def runJob(self):
         logger.info(module_name=_name,msg='Starting aggrescan3d job on: %s' % self.protein)
         logger.info(module_name=_name, msg="Creating pdb object from: %s" % self.protein)
         pdbObj = pdb.Pdb(self.protein,output=join(self.work_dir,'input.pdb'),chain=self.chain)
         pdbObj.validate()
+        pdbObj.savePdbFile()
         pdbObj.savePdbFile(path=join(self.tmp_dir,"input.pdb"))
-        shutil.copyfile(join(self.program_dir,"rotabase.txt"),join(self.tmp_dir,"rotabase.txt"))
 
-        if self.nofold:
-            logger.info(module_name=_name,msg="nofold option used. Treating input pdb file as it was already folded.")
-            pdbObj.savePdbFile(path=join(self.work_dir, "folded.pdb"))
-        else:
-            if self.mutate:
+        if self.mutate:
+            if self.foldx:
                mutation = self.findMutations(pdbObj=pdbObj)
-               self.runMutation(mutate=mutation)
-            self.runAnalysis()
-
-        if self.naccess:
-            self.runNaccess()
-        else:
-            self.runFreeSasa()
-        self.runAggrescan()
+               self.foldx_handler.build_mutant(working_dir=self.work_dir, mutation_list=mutation)
+            else:
+                logger.exit_program(module_name=_name,
+                                    msg="FoldX required for mutation analysis. To run aggrescan on a mutant without FoldX"
+                                        " provide a mutant pdb file and run Aggrescan3D on it.",
+                                    traceback=False)
+        if not self.foldx:
+            logger.info(module_name=_name,
+                        msg="FoldX not utilized. Treating input pdb file as it was already optimized.")
+            pdbObj.savePdbFile(path=join(self.work_dir, "folded.pdb"))
+        if self.dynamic:
+            if self.foldx:
+                self.foldx_handler.minimize_energy(working_dir=self.work_dir)
+            os.chdir(self.work_dir)
+            shutil.move("input.pdb","original_input.pdb")
+            shutil.move("folded.pdb","input.pdb")
+            try:
+                run_cabs(config=self.config)
+            except logger.CabsError:
+                raise
+        if self.foldx:
+            shutil.move(join(self.work_dir, "folded.pdb"), join(self.work_dir, "input.pdb"))
+            self.foldx_handler.minimize_energy(working_dir=self.work_dir)
+        analyze(config=self.config, target="folded.pdb", working_dir=self.work_dir)
         if self.movie:
             self.createMovie()
         self.postProcessing()
-        self.cleanup()
+        # self.cleanup()
+
 
     def runMutation(self,mutate=""):
         os.chdir(self.tmp_dir)
@@ -111,10 +103,10 @@ class Job:
         logger.to_file(filename=foldBuildModel, content=foldInputM)
 
         fold_cmd = [join(self.fold_dir,"foldx"),"-runfile", self.foldConfigFile]
-        self.runFoldx(cmd=fold_cmd,msg="Preparing mutant structure by repairing the input pdb file",outfile="repairMutant.out")
+        self._run_foldx(cmd=fold_cmd, msg="Preparing mutant structure by repairing the input pdb file", outfile="repairMutant.out")
 
         fold_cmd = [join(self.fold_dir,"foldx"),"-runfile", foldBuildModel]
-        self.runFoldx(cmd=fold_cmd,msg="Building mutant model",outfile="buildMutant.out")
+        self._run_foldx(cmd=fold_cmd, msg="Building mutant model", outfile="buildMutant.out")
 
         shutil.move("input.pdb",join(self.work_dir,"preMutation.pdb"))
         shutil.move("RepairPDB_input.pdb","input.pdb")
@@ -136,10 +128,10 @@ class Job:
         shutil.move("Stability_RepairPDB_input.fxout",join(self.work_dir,"foldxOutput/Stability_RepairPDB_input.fxout"))
         shutil.move("Dif_BuildModel_RepairPDB_input.fxout",join(self.work_dir,"foldxOutput/Dif_BuildModel_RepairPDB_input.fxout"))
 
-    def runAnalysis(self):
+    def minimize_energy(self):
         os.chdir(self.tmp_dir)
         fold_cmd = [join(self.fold_dir,"foldx"),"-runfile", self.foldConfigFile]
-        self.runFoldx(cmd=fold_cmd,msg="Starting final FoldX energy minimalization",outfile="finalRepair.out")
+        self._run_foldx(cmd=fold_cmd, msg="Starting FoldX energy minimalization", outfile="finalRepair.out")
         try:
             shutil.move("RepairPDB_input_1.pdb",join(self.work_dir,"folded.pdb"))
         except IOError:
@@ -148,19 +140,18 @@ class Job:
         shutil.move("RepairPDB_input.fxout","foldxout.pdb")
         return
 
-    def runFoldx(self,cmd='',msg='',outfile=''):
+    def _run_foldx(self, cmd='', msg='', outfile=''):
         '''Assumes its run in / called from the tmp directory'''
         logger.info(module_name="FoldX", msg=msg)
         logger.debug(module_name="FoldX", msg="Starting FoldX with %s" % " ".join(cmd))
         out,err = Popen(cmd,stdout=PIPE,stderr=PIPE).communicate()
         if err: logger.warning(module_name="FoldX", msg=err)
-        logger.to_file(filename=outfile, content=out, allowErr=False)
+        logger.to_file(filename=outfile, content=out, allow_err=False)
 
     def postProcessing(self):
         '''
-        Attempts to catch any exception that might occur and raises it if the program is run with verbosity = 3
         '''
-        prepare_output(work_dir=self.work_dir,tmp_dir=self.tmp_dir)
+        prepare_output(work_dir=self.work_dir,final=True,model_name="folded")
         try:
             os.chdir(self.work_dir)
             sedCmd = ["sed -i \'/^TER /d\' output.pdb"] #remove lines starting with TER
@@ -171,7 +162,7 @@ class Job:
             logger.critical(module_name="sed",
                                 msg="sed failed, most likely output.pdb file was not generated due to a previous error")
 
-    def findMutations(self,pdbObj=None):
+    def findMutations(self, pdbObj=None):
         chain_numbering = pdbObj.getChainIdxResname()
         t = json.loads(chain_numbering)
         to_mutate = []
@@ -189,57 +180,21 @@ class Job:
                         found = True
                         break
             except KeyError:
-                logger.warning(module_name=_name,msg="Mutation %s likely tried to mutate a chain that doesn't exist." %json.dumps(row))
-                logger.info(module_name=_name,msg="Available chains: %s" % t.keys())
+                logger.warning(module_name=_name, msg="Mutation %s likely tried to mutate a chain that doesn't exist." %json.dumps(row))
+                logger.info(module_name=_name, msg="Available chains: %s" % t.keys())
 
             if not found:
                 logger.warning(module_name=_name, msg="Could not find the requested mutation: %s" % json.dumps(row))
         if len(to_mutate) == 0:
-            logger.exit_program(module_name=_name, msg="Mutations table provided but parsing failed",traceback=False)
+            logger.exit_program(module_name=_name, msg="Mutations table provided but parsing failed", traceback=False)
         mutation = ",".join(to_mutate).strip() + ";"
         logger.debug(module_name=_name, msg="Mutation list: %s" % mutation)
         return mutation
 
     def cleanup(self):
-        shutil.move(join(self.tmp_dir,"A3D.csv"),join(self.work_dir,"A3D.csv"))
+        shutil.move(join(self.tmp_dir, "A3D.csv"), join(self.work_dir, "A3D.csv"))
 
-    def runAggrescan(self):
-        os.chdir(self.work_dir)
-        logger.info(module_name=_name, msg="Starting Aggrescan3D" )
-        logger.debug(module_name=_name,msg="Running Aggrescan3D program on %s" % abspath("folded.pdb"))
-        matrixDir = join(self.program_dir,"matrices","aggrescan.mat")
-        out = runAggrescan3D("folded.pdb",matrixDir,self.distance, self.tmp_dir,naccess=self.naccess)
-        logger.to_file(filename=join(self.tmp_dir, "input_output"), content=out, allowErr=False)
-        os.chdir(self.program_dir)
-        pass
 
-    def runFreeSasa(self):
-        os.chdir(self.tmp_dir)
-        sasaDir = join(self.program_dir,"freesasa-2.0.1","src","freesasa")
-        sasaCmd = [sasaDir,"--resolution", "100",join(self.work_dir,"folded.pdb"), "--radii", "naccess", "--format", "pdb","--format","rsa"]
-        logger.debug(module_name="freeSasa", msg="Starting freeSasa with %s" % " ".join(sasaCmd))
-        out,err = Popen(sasaCmd,stdout=PIPE,stderr=PIPE).communicate()
-        if err: logger.exit_program(module_name="freeSasa",msg="freeSasa encountered an error: %s Quitting." % err.strip("\n"),traceback=False)
-        logger.to_file(filename="sasa.out",content=out,allowErr=False)
-        os.chdir(self.program_dir)
-        return
-
-    def runNaccess(self):
-        os.chdir(self.tmp_dir)
-        naccessDir = join(self.program_dir,"naccess2.1.1","naccess")
-        naccessCmd = [naccessDir,join(self.work_dir,"folded.pdb"), "-p", "1.4", "-z", "0.05"]
-        logger.debug(module_name=_name,msg="running naccess program with %s" % " ".join(naccessCmd))
-        out,err = Popen(naccessCmd,stdout=PIPE,stderr=PIPE).communicate()
-        if err: logger.exit_program(module_name="Naccess",msg="Naccess encountered an error: %s Quitting." % err.strip("\n"),traceback=False)
-        try:
-            for msg in out.split("\n"):
-                if msg:
-                    logger.debug(module_name="Naccess",msg=msg)
-        except AttributeError:
-            pass
-
-        os.chdir(self.program_dir)
-        return
 
     def save_config(self,config):
         tmp = ""
@@ -249,7 +204,7 @@ class Job:
                     tmp += json.dumps(mutation)+"\n" #assuming its a mutation entry, which should be dumps'able
             elif argValue:
                 tmp +="%s : %s\n" % (argName,argValue)
-        logger.to_file(filename=join(self.work_dir,"config.ini"),content=tmp )
+        logger.to_file(filename=join(self.work_dir, "config.ini"), content=tmp)
 
     def createMovie(self):
         '''First uses paintit.py to create movie frame png, then run avconv to create a movie'''
@@ -306,6 +261,15 @@ class Job:
                     if ".png" in f:
                         os.remove(f)
 
+
+
     def get_tempdir(self):
         return self.tmp_dir
+
+
+    def sort_dict(self,my_dict):
+        new_dict =OrderedDict()
+        for key, value in sorted(my_dict.iteritems(), key=lambda (k, v): (v, k),reverse=True):
+            new_dict[key]=value
+        return new_dict
 

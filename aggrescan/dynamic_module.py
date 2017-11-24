@@ -7,34 +7,47 @@ from glob import glob
 import json
 import tarfile
 from postProcessing import prepare_output
+from analysis import aggregation_analysis as analyze
 from collections import OrderedDict
 
 _name = "CABS"
 
-def run_cabs(pdb_input="input.pdb", work_dir=".", cabs_dir=".", cabs_config='',n_models=12):
-    real_work_dir = work_dir
+
+def run_cabs(config, pdb_input="input.pdb"):
+    """Takes an Aggrescan3D Job config dictionary and should never change it"""
+    real_work_dir = config["work_dir"]
     os.chdir(real_work_dir)
-    cabs_work_dir = "CABS_sim"  # Create a folder where the dynamic part is contained
+    real_cabs_dir = os.path.join(real_work_dir, "CABS_sim")
+    real_models_dir = os.path.join(real_cabs_dir, "output_pdbs")
     try:
+        os.mkdir(real_cabs_dir)
         os.mkdir("models")
         os.mkdir("stats")
-        os.mkdir(cabs_work_dir)
-        shutil.copyfile(pdb_input, os.path.join(cabs_work_dir,
+        shutil.copyfile(pdb_input, os.path.join(real_cabs_dir,
                                                 pdb_input))  # keep the original input pdb intact, have a copy for simulation
     except OSError:
         pass  # Most likely the folder and the file already exist.  Shouldn't happen in production
-    real_cabs_dir = os.path.abspath(cabs_work_dir)
-    os.chdir(cabs_work_dir)
-    logger.info(module_name="CABS",
-                msg="Running CABS flex simulation")
-    cabs_cmd = _prepare_command(pdb_input=pdb_input, cabs_dir=cabs_dir,cabs_config=cabs_config, n_models=n_models)
 
-    logger.debug(module_name="CABS",
+    os.chdir(real_cabs_dir)
+    logger.info(module_name=_name,
+                msg="Running CABS flex simulation")
+    cabs_cmd = _prepare_command(pdb_input=pdb_input, cabs_dir=config["cabs_dir"],
+                                cabs_config=config["cabs_config"], n_models=config["n_models"])
+    logger.debug(module_name=_name,
                  msg="CABS ran with: %s" % " ".join(cabs_cmd))
     out, err = Popen(cabs_cmd, stdout=PIPE, stderr=PIPE).communicate()
     if err:
-        with open("CABSerr", 'w') as f:
+        with open(join(real_work_dir, "CABSerror"), 'w') as f:
             f.write(err)
+        _cleanup_files(work_dir=real_work_dir, cabs_dir=real_cabs_dir, clean=False)
+        raise logger.CabsError("Please see CABSerror file within your work directory for more details")
+    try:
+        _check_output(models_dir=real_models_dir, n_models=config["n_models"])
+    except logger.CabsError:
+        shutil.move(join(real_cabs_dir, "CABSlog"), join(real_work_dir, "CABSlog"))
+        _cleanup_files(work_dir=real_work_dir, cabs_dir=real_cabs_dir, clean=False)
+        raise logger.CabsError("Please see CABSlog file within your work directory for more details")
+
     shutil.copyfile(pdb_input, join("output_pdbs", pdb_input))
     os.chdir("output_pdbs")
     models = glob("model*.pdb")
@@ -43,62 +56,31 @@ def run_cabs(pdb_input="input.pdb", work_dir=".", cabs_dir=".", cabs_config='',n
     averages = {}
     for model in models:
         model_path = abspath(model)
-        self.run_asa(target=model_path, working_dir=join(real_cabs_dir, "output_pdbs"))
-        self.runAggrescan(target=model_path, working_dir=join(real_cabs_dir, "output_pdbs"))
-        stats = prepare_output(work_dir=join(real_cabs_dir, "output_pdbs"), final=False, model_name=model.split(".")[0])
+        analyze(config=config, target=model_path, working_dir=real_models_dir)
+        stats = prepare_output(work_dir=real_models_dir, final=False, model_name=model.split(".")[0])
         current_avg = stats["All"]["avg_value"]
         averages[model] = current_avg
-        if current_avg > max_avg:  # scores are negative
+        if current_avg > max_avg:
             max_avg = stats["All"]["avg_value"]
             top = model
         shutil.move("A3D.csv", join(real_work_dir, "stats", model.split(".")[0] + ".csv"))
         shutil.move(model, join(real_work_dir, "models", model))
-    self.run_asa(target=pdb_input, working_dir=join(real_cabs_dir, "output_pdbs"))
-    self.runAggrescan(target=pdb_input, working_dir=join(real_cabs_dir, "output_pdbs"))
-    stats = prepare_output(work_dir=join(real_cabs_dir, "output_pdbs"), final=False, model_name=pdb_input.split(".")[0])
+    analyze(config=config, target=pdb_input, working_dir=real_models_dir)
+    stats = prepare_output(work_dir=real_models_dir, final=False, model_name=pdb_input.split(".")[0])
     current_avg = stats["All"]["avg_value"]
     averages[pdb_input] = current_avg
-    if current_avg > max_avg:  # scores are negative
+    if current_avg > max_avg:
         top = pdb_input
     shutil.move("A3D.csv", join(real_work_dir, "stats", pdb_input.split(".")[0] + ".csv"))
     shutil.move(pdb_input, join(real_work_dir, "models", pdb_input))
-
     with open('averages', 'w') as avg:
         json.dump(_sort_dict(my_dict=averages), avg)
-    os.chdir("../")
-    shutil.move("plots/RMSF_seq.png", "../CABSflex_rmsd.png")
-    shutil.move("plots/RMSF.csv", "../CABSflex_rmsd.txt")
-    os.chdir("../")
-    shutil.copyfile(pdb_input, "pre_cabs.pdb")
-    shutil.copyfile(join("models", top.strip()), "folded.pdb")
-    pymol_cmd = [os.path.join(self.program_dir, "pymol_sup.sh"), "pre_cabs.pdb", "folded.pdb"]
-    out, err = Popen(pymol_cmd, stdout=PIPE, stderr=PIPE).communicate()
-    if err:
-        logger.warning(module_name="Pymol",
-                       msg="Pymol reports an error: %s" % err)
-    try:
-        shutil.copyfile("superimposed.png", "CABSflex_supe.png")
-    except (shutil.Error, IOError):
-        logger.critical(module_name="Pymol",
-                        msg="Pymol failed to create a superimposed image for input and "
-                            "most aggregation prone CABS model")
-
-    shutil.copyfile(join(real_cabs_dir, "output_pdbs", "averages"), "averages")
-    if logger.get_log_level() >= 3:
-        logger.log_file(module_name="CABS",
-                        msg="Saving top CABS models as %s" % "models.tar.gz")
-        with tarfile.open("models.tar.gz", "w:gz") as tar:
-            tar.add("models", arcname=os.path.sep)
-        logger.log_file(module_name="CABS",
-                        msg="Saving Aggrescan3D statistics for all CABS models as %s" % "stats.tar.gz")
-        with tarfile.open("stats.tar.gz", "w:gz") as tar:
-            tar.add("stats", arcname=os.path.sep)
-    shutil.rmtree("stats", ignore_errors=True)
-    shutil.rmtree("models", ignore_errors=True)
-    shutil.rmtree(cabs_work_dir, ignore_errors=True)
+    os.chdir(real_work_dir)
+    _cleanup_files(work_dir=real_work_dir, cabs_dir=real_cabs_dir, input_pdb=pdb_input, top=top, clean=True)
+    superimpose(first_model="pre_cabs.pdb", second_model="folded.pdb", program_dir=config["program_dir"])
 
 
-def _prepare_command(pdb_input="input.pdb", cabs_dir=".", cabs_config='',n_models=12):
+def _prepare_command(pdb_input="input.pdb", cabs_dir=".", cabs_config='', n_models=12):
     """Prepare CABS settings according to user input"""
     cabs_cmd = []
     if cabs_dir:
@@ -109,15 +91,65 @@ def _prepare_command(pdb_input="input.pdb", cabs_dir=".", cabs_config='',n_model
         cabs_cmd.extend(["-c", cabs_config])
     else:
         cabs_cmd.extend(["--mc-steps", "2", "--mc-cycles", "2",
-                        "--mc-annealing", "2", "--replicas", "12", "--remote",
-                        "--image-file-format", "png", "-v", "4"])
+                         "--mc-annealing", "2", "--replicas", "12", "--remote",
+                         "--image-file-format", "png", "-v", "4"])
     cabs_cmd.extend(["--input", pdb_input, "--clustering-medoids", str(n_models), "--aa-rebuild", "--remote"])
     return cabs_cmd
 
 
-def _check_output():
+def _cleanup_files(work_dir="", cabs_dir="", input_pdb="", top="", clean=True):
+    """If clean some files will be saved, else only remove all created files"""
+    if clean:
+        shutil.move(join(cabs_dir, "plots", "RMSF_seq.png"), join(work_dir, "CABSflex_rmsf.png"))
+        shutil.move(join(cabs_dir, "plots", "RMSF.csv"), join(work_dir, "CABSflex_rmsf.csv"))
+        shutil.copyfile(input_pdb, "pre_cabs.pdb")
+        shutil.copyfile(join(work_dir, "models", top.strip()), join(work_dir, "folded.pdb"))
+        shutil.copyfile(join(cabs_dir, "output_pdbs", "averages"), "averages")
+
+    if logger.get_log_level() >= 3 and clean:
+        logger.log_file(module_name="CABS",
+                        msg="Saving top CABS models as %s" % "models.tar.gz")
+        with tarfile.open(join(work_dir, "models.tar.gz"), "w:gz") as tar:
+            tar.add(join(work_dir, "models"), arcname=os.path.sep)
+        logger.log_file(module_name="CABS",
+                        msg="Saving Aggrescan3D statistics for all CABS models as %s" % "stats.tar.gz")
+        with tarfile.open(join(work_dir, "stats.tar.gz"), "w:gz") as tar:
+            tar.add(join(work_dir, "stats"), arcname=os.path.sep)
+
+    shutil.rmtree(join(work_dir, "stats"), ignore_errors=True)
+    shutil.rmtree(join(work_dir, "models"), ignore_errors=True)
+    _del_cabs_dir(cabs_dir=cabs_dir)
+
+
+def superimpose(first_model, second_model, program_dir):
+    pymol_cmd = ["pymol", "-cq", join(program_dir, "superimpose.pml"), "--", first_model, second_model]
+    out, err = Popen(pymol_cmd, stdout=PIPE, stderr=PIPE).communicate()
+    if err:
+        logger.warning(module_name="Pymol",
+                       msg="Pymol reports an error: %s" % err)
+    try:
+        shutil.move("superimposed.png", "CABSflex_supe.png")
+    except (shutil.Error, IOError):
+        logger.critical(module_name="Pymol",
+                        msg="Pymol failed to create a superimposed image for input and "
+                            "most aggregation prone CABS model")
+
+
+def _del_cabs_dir(cabs_dir="CABS_sim"):
+    shutil.rmtree(cabs_dir, ignore_errors=True)
+
+
+def _check_output(models_dir, n_models):
     """Check if all the required files were created"""
-    pass
+    _file_list = ["CABSlog"]
+    _file_list.extend([join(models_dir, "model_%s.pdb" % str(i)) for i in range(n_models)])
+    _file_list.append(join("plots", "RMSF_seq*"))
+    _file_list.append(join("plots", "RMSF*"))
+    for filename in _file_list:
+        if not glob(filename):
+            logger.critical(module_name="CABS",
+                            msg="File %s which CABS should have generated was not found." % filename)
+            raise logger.CabsError
 
 
 def _sort_dict(my_dict):
