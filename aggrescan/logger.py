@@ -1,8 +1,12 @@
-import os,sys
-from time import time, strftime, gmtime
+import os
+import sys
+from threading import Thread
+from threading import Event
+from subprocess import check_output
+from sys import stderr
+from os.path import exists
+from time import time, strftime, gmtime, sleep
 import textwrap
-import traceback as trace
-
 
 _name = "Logger"
 
@@ -17,12 +21,11 @@ colors = {
 }
 
 log_levels = {
-
-    0: "CRITICAL",
-    1: "WARNING",
-    2: "INFO",
-    3: "OUT FILES",
-    4: "DEBUG"
+    0: "[CRITICAL]",
+    1: "[WARNING]",
+    2: "[INFO]",
+    3: "[OUT FILES]",
+    4: "[DEBUG]"
 }
 
 color_prefix = {
@@ -34,111 +37,174 @@ color_prefix = {
 }
 
 _init_time = time()
-log_level = 1
-color = sys.stderr.isatty()
-stream = sys.stderr
-if color: prefix = color_prefix
-else: prefix = log_levels
+_log_level = 2
+_color = True
+_stream = sys.stderr
+_line_format = '%-20s %-19s%-75s %s\n'
+_first_line_format = '%-20s %-19s%-75s \n'
+_middle_line_format = '%-22s%-75s \n'
+_last_line_format = '%-22s%-75s %s\n'
+_line_break = 76
+_remote = False
+_prefix = color_prefix
 
-def setup_logger(new_level,new_stream):
+
+
+
+def setup(log_level=2,remote=False,work_dir = ''):
+    global _log_level,_color,_stream,_remote,_line_break,_prefix
+    global _line_format,_middle_line_format,_first_line_format,_last_line_format
+    _remote = remote
+    if _remote or not sys.stderr.isatty():
+        _color = False
+        _line_format = '%-12s %-10s%-75s %s\n'
+        _first_line_format = '%-12s %-10s%-75s \n'
+        _middle_line_format = '%-22s %-75s \n'
+        _last_line_format = '%-22s %-75s %s\n'
+        _prefix = log_levels
+    if _remote:
+        _log_path = os.path.join(work_dir,"CABSlog")
+        try:
+            _stream = open(_log_path,'a+')
+        except IOError:
+            try:
+                os.makedirs(work_dir)
+                _stream = open(_log_path, 'a+')
+            except OSError:
+                warning(module_name=_name,
+                        msg="Could not open a log file at %s. Writing to standard error instead." % _log_path)
+                raise
+
+    _log_level = log_level
+    info(_name, 'Verbosity set to: ' + str(log_level) + " - " + log_levels[log_level])
+
+def close_log():
+    if _stream is not sys.stderr:
+        _stream.close()
+
+def log_files():
     """
 
-    :param new_level: int between 0 and 4 deciding on how verbose the program should be
-    :return:
+    :return: True if verbosity is high enough to save extra output (LOG FILE level)
     """
-    global log_level,stream
-    if new_stream != "sys.stderr" :
-        stream = open(new_stream,"a+")
-    if type(new_level) is int and new_level < 5 and new_level >= 0:
-        log_level = new_level
-    else:
-        warning(module_name=_name,msg="Verbose should be a number between 0 and 4")
-    info(module_name=_name ,msg="Verbosity set to: " + str(log_level) + " - " + log_levels[log_level])
+    return _log_level >= 3
 
+def get_log_level():
+    return _log_level
 
-def coloring(color_name = "blue", msg = ""):
-    if color:
+def coloring(color_name="light_blue", msg=""):
+    if _color:
         return colors[color_name] + msg + colors["end"]
     return msg
 
-def log(module_name = "MISC", msg = "Processing ", l_level = 1, out = stream):
-    out = stream # TODO make the default work like that, also change coloring to account for file changes, also logfile in working dir
-    if l_level <= log_level:
+
+def log(module_name="MISC", msg="Processing ", l_level=2, out=None):
+    if out is None: out = _stream
+    if l_level <= _log_level:
         t = gmtime(time() - _init_time)
-        if len(msg) < 76:
-            msg = '%-20s %-19s%-75s %s\n' % (
-                prefix[l_level] , coloring(msg=module_name+":",color_name='light_blue') , msg,strftime('(%H:%M:%S)', t))
+        if len(msg) < _line_break:
+            msg = _line_format % (
+                _prefix[l_level], coloring(msg=module_name + ":", color_name='light_blue'),
+                msg, strftime('(%H:%M:%S)', t)
+            )
             out.write(msg)
             out.flush()
         else:
-            lines = textwrap.wrap(msg,width=75)
-            firstLine = '%-20s %-19s%-75s \n' % (prefix[l_level] , coloring(msg=module_name+":",color_name='light_blue') , lines[0])
-            out.write(firstLine)
-            for lineNumber in xrange(1,len(lines)-1):
-                line = '%-22s%-75s \n' % (" ", lines[lineNumber])
+            lines = textwrap.wrap(msg, width=_line_break-1)
+            first_line = _first_line_format % (
+                _prefix[l_level], coloring(msg=module_name + ":", color_name='light_blue'), lines[0]
+            )
+            out.write(first_line)
+            for lineNumber in xrange(1, len(lines) - 1):
+                line = _middle_line_format % (" ", lines[lineNumber])
                 out.write(line)
-            finalLine = '%-22s%-75s %s\n' % (" ", lines[-1], strftime('(%H:%M:%S)', t))
-            out.write(finalLine)
+            final_line = _last_line_format % (" ", lines[-1], strftime('(%H:%M:%S)', t))
+            out.write(final_line)
             out.flush()
 
-def critical(module_name ="Logger", msg = ""):
+
+def critical(module_name="_name", msg=""):
     log(module_name=module_name, msg=msg, l_level=0)
 
-def warning(module_name = "Logger", msg = ""):
+
+def warning(module_name="_name", msg=""):
     log(module_name=module_name, msg=msg, l_level=1)
 
-def info(module_name = "Logger", msg = ""):
+
+def info(module_name="_name", msg=""):
     log(module_name=module_name, msg=msg, l_level=2)
 
-def log_file(module_name = "Logger", msg = ""):
+
+def log_file(module_name="_name", msg=""):
     log(module_name=module_name, msg=msg, l_level=3)
 
-def debug(module_name = "Logger", msg = ""):
+
+def debug(module_name="_name", msg=""):
     log(module_name=module_name, msg=msg, l_level=4)
 
-def to_file(filename='',content='',msg='',allowErr=True,traceback=True,exc=None):
+
+def to_file(filename='', content='', msg='', allow_err=True, traceback=True):
     """
 
     :param filename: path for the file to be saved
     :param content: a string to be saved (be careful not to pass a string that is too long
     :param msg: optional: a message to be logged
-    :param allowErr: if True a warning will be logged on OSError, if False program exit call will be made
+    :param allow_err: if True a warning will be logged on OSError, if False program exit call will be made
     :param traceback: if True an Exception will be raised on exit call
     :return:
     """
     if filename and content:
-        filename = os.path.abspath(filename)
         try:
-            if os.path.isfile(filename): log_file(module_name=_name,msg = "Overwriting %s" % filename)
-            with open(filename,'w') as f:
+            if os.path.isfile(filename):
+                log_file(module_name=_name, msg="Overwriting %s" % filename)
+            with open(filename, 'w') as f:
                 f.write(content)
         except IOError:
-            if allowErr:
-                warning(module_name=_name,msg ="IOError while writing to: %s" % filename)
+            if allow_err:
+                warning(module_name=_name, msg="IOError while writing to: %s" % filename)
             else:
-                exit_program(module_name=_name,msg ="IOError while writing to: %s" % filename,traceback=traceback,exc=exc)
+                exit_program(module_name=_name, msg="IOError while writing to: %s" % filename, traceback=traceback)
     if msg:
-        log_file(module_name=_name,msg = msg)
+        log_file(module_name=_name, msg=msg)
 
-def exit_program(module_name =_name, msg="Shutting down",traceback=True,exc=None):
+
+def exit_program(module_name=_name, msg="Shutting down", traceback=None, exc=None):
     """
     Exits the program, depending on options might do it quietly, raise, or print traceback
     :param module_name: string with  the calling module's name
     :param msg: string, message to be printed when the program exits
     :param traceback: bool, if log level is high traceback will be printed
     :param exc: a specific exception passed by the caller
-    :return:
+    :return: None
     """
-    critical(module_name=module_name,msg=msg)
-    if log_level > 3 and traceback:
-        if exc:
-            debug(module_name=module_name, msg="Exception caught. Printing traceback:")
-            for line in trace.format_stack():
-                stream.write(line)
-        else:
-            raise
+
+    if exc:
+        _msg = '%s: %s' % (msg, exc.message)
+    else:
+        _msg = msg
+    critical(module_name=module_name, msg=_msg)
+    if _log_level > 3 and traceback:
+        _stream.write(traceback)
     sys.exit(1)
 
-def close_log():
-    if stream is not sys.stderr:
-        stream.close()
+
+class AggrescanError(Exception):
+    def __init__(self, *args):
+        Exception.__init__(self, *args)
+
+
+class FoldXError(AggrescanError):
+    def __init__(self, *args):
+        if args:
+            msg = "FoldX encountered an error. " + args[0]
+            AggrescanError.__init__(self, msg)
+        else:
+            AggrescanError.__init__(self)
+
+class CabsError(AggrescanError):
+    def __init__(self,*args):
+        if args:
+            msg = "CABS encountered an error. " + args[0]
+            AggrescanError.__init__(self, msg)
+        else:
+            AggrescanError.__init__(self)
