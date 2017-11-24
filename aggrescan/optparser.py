@@ -1,7 +1,7 @@
 '''Module that handles argument parsing and stores default program options'''
 import argparse
 from os import getcwd
-from os.path import abspath
+from os.path import abspath, join
 import json
 import re
 import logger
@@ -18,10 +18,12 @@ _shorts = {
     'ow': 'overwrite',
     'v' : 'verbose',
     'ch': 'chain',
-    'nof' : 'nofold',
+    'f' : 'foldx',
     'm' : 'movie',
     'n' : 'naccess',
-    'o' : 'output'
+    'o' : 'output',
+    'cabs' : "cabs_dir",
+    'cabs_config' : 'cabs_config'
 }
 
 def parse(options):
@@ -65,13 +67,42 @@ def parse(options):
                         type=str,
                         help="Sets the directory in which the simulation is performed")
 
+    parser.add_argument('--cabs_dir',
+                        metavar='',
+                        default='',
+                        type=str,
+                        help="If used CABS will be run from the provided directory. Should be used when CABS is not installed"
+                             "or one wants to use a specific CABS version for the dynamic simulations")
+
+    parser.add_argument('--cabs_config',
+                        metavar='',
+                        default='',
+                        type=str,
+                        help="If used CABS will be run with selected config file. "
+                             "Aggrescan will not parse the config in any way so its up to the user to supply a working config file."
+                             "For debugging purposes use verboisty 3 or higher, "
+                             "CABS simulation log will be then kept, see the CABSlog file for details on what went wrong with the CABS run."
+                             "Few caveats include:"
+                             "CABS work-dir should not be used"
+                             "if --n_models is used it will overwrite --clustering-medoids in the config file specified by this option"
+                             "CABS input option will be overwritten"
+                             "--aa-rebuild and --remote will be specified by default")
+
+    parser.add_argument('--n_models',
+                        metavar='',
+                        default=12,
+                        type=int,
+                        help=''
+                        )
+
     parser.add_argument('-o',
                         '--output',
                         metavar='',
                         default="sys.stderr",
                         type=str,
                         help="""Decides where the log messages are printed. Default value means they are redirected to 
-                                stderr, if a value is provided a file with that name will be created instead""")
+                                stderr, if a value is provided a file with that name will be created instead.
+                                Please note that file creation happens after config file parsing so parser warnings might get lost.""")
 
     parser.add_argument('-ow',
                         '--overwrite',
@@ -80,12 +111,12 @@ def parse(options):
                         help="""If the working directory already exists and contains an output.pdb file 
                         this will stop the program to prevent overwriting possible results that might be there""")
 
-    parser.add_argument('-nof',
-                        '--nofold',
-                        default=False,
-                        action='store_true',
-                        help="""The program will not attempt to run foldX on the provided pdb file or code.
-				 Instead the input structure will be directly used in the accessability calculations """)
+    parser.add_argument('-f',
+                        '--foldx',
+                        metavar='',
+                        type=str,
+                        help="""The program will attempt to run foldX on the provided pdb file or code 
+				               using the path provided in this option.""")
 
     parser.add_argument('-v',
                         '--verbose',
@@ -93,7 +124,7 @@ def parse(options):
                         default=1,
                         type=int,
                         help="""Sets the verbosity of the program 
-                        -1 for silent mode (only critical messages) and 3 for maximum verbosity. 
+                        0 for silent mode (only critical messages) and 4 for maximum verbosity. 
                         Verbosity level 3 might raise some Exceptions that would otherwise only be logged as critical messages""")
 
     parser.add_argument('-ch',
@@ -130,20 +161,29 @@ def parse(options):
     with open(magic,'r') as f:
         program_dir = f.read().strip()
 
+    cabs_config = ''
+    if read.cabs_config:
+        cabs_config = abspath(read.cabs_config)
+    work_dir = abspath(read.work_dir)
+    tmp_dir = join(work_dir,"tmp")
     options = {
         'protein' : read.protein,
         'dynamic' : read.dynamic,
         'mutate'  : mut,
         'distance': read.distance,
-        'work_dir': read.work_dir,
+        'work_dir': work_dir,
         'overwrite': read.overwrite,
         'verbose' : read.verbose,
         'chain'   : read.chain,
         'movie'   : read.movie,
         'naccess' : read.naccess,
         'program_dir' : program_dir,
-	    "nofold" : read.nofold,
+	    "foldx" : read.foldx,
         'output' : read.output,
+        "cabs_dir" : read.cabs_dir,
+        "cabs_config" : cabs_config,
+        "n_models" : read.n_models,
+        "tmp_dir" : tmp_dir
     }
 
     return options
