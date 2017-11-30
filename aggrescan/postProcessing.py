@@ -155,7 +155,8 @@ def prepare_output(work_dir="", final=True, model_name=""):
     save_stas(data=json.dumps(stats),output=model_name+"_stats",work_dir=work_dir)
     if final:
         make_plots(data=data, work_dir=work_dir)
-        append_scores(a3d=os.path.join(work_dir,"A3D.csv"),in_pdb=os.path.join(work_dir,"folded.pdb"),out_pdb=os.path.join(work_dir,"input.pdb"),work_dir=work_dir)
+        append_scores(a3d=os.path.join(work_dir, "A3D.csv"), in_pdb=os.path.join(work_dir,"folded.pdb"),
+                      out_pdb=os.path.join(work_dir,"output.pdb"), work_dir=work_dir)
     return stats
     #TODO split for server usage?
     # append_scores(a3d="A3D.csv",in_pdb=os.path.join(work_dir,in_pdb),out_pdb=out_pdb,work_dir=work_dir)

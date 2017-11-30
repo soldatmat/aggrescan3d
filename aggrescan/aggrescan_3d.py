@@ -177,7 +177,7 @@ def parse_matrix(filename=''):
 
 def parse_naccess(pdb_code, work_dir, score_matrix, max_dist):
     """Parse the output of naccess into an object of class Protein"""
-    with open(work_dir + "/" + pdb_code + ".rsa", "r") as fh:
+    with open(os.path.join(work_dir,pdb_code) + ".rsa", "r") as fh:
         rsa_dict = {line[3:8].strip() +  # resn
                     line[8] +   # chain
                     line[9:16].strip():  # resi
@@ -188,7 +188,7 @@ def parse_naccess(pdb_code, work_dir, score_matrix, max_dist):
     my_protein = Protein(pdb_code=pdb_code, residues=[], out_dir=work_dir, max_dist=max_dist)
     center_atom = 'CA'  # atom to be considered the center of the residue
 
-    with open(work_dir + '/' + pdb_code + '.asa', 'r') as fh:
+    with open(os.path.join(work_dir,pdb_code) + '.asa', 'r') as fh:
         for line in fh.readlines():
             # use data only from alpha carbons
             if line[12:16].strip() == center_atom:

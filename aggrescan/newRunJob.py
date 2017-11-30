@@ -46,21 +46,22 @@ class Job:
             pass
 
         self.save_config(config=config)
-        if self.foldx:
-            self.foldx_handler = fold(foldx_dir="/home/olek/tests/aggrescan3d/aggrescan/data/FoldX3.0",script_dir=self.program_dir)
+
 
     def runJob(self):
+        if self.foldx:
+            self.foldx_handler = fold(foldx_dir=self.foldx,script_dir=self.program_dir)
         logger.info(module_name=_name,msg='Starting aggrescan3d job on: %s' % self.protein)
         logger.info(module_name=_name, msg="Creating pdb object from: %s" % self.protein)
         pdbObj = pdb.Pdb(self.protein,output=join(self.work_dir,'input.pdb'),chain=self.chain)
         pdbObj.validate()
-        pdbObj.savePdbFile()
-        pdbObj.savePdbFile(path=join(self.tmp_dir,"input.pdb"))
+        pdbObj.savePdbFile(path=join(self.work_dir, "original_input.pdb"))
+        pdbObj.savePdbFile(path=join(self.tmp_dir, "input.pdb"))
 
         if self.mutate:
             if self.foldx:
                mutation = self.findMutations(pdbObj=pdbObj)
-               self.foldx_handler.build_mutant(working_dir=self.work_dir, mutation_list=mutation)
+               self.foldx_handler.build_mutant(working_dir=self.tmp_dir, mutation_list=mutation)
             else:
                 logger.exit_program(module_name=_name,
                                     msg="FoldX required for mutation analysis. To run aggrescan on a mutant without FoldX"
@@ -69,24 +70,22 @@ class Job:
         if not self.foldx:
             logger.info(module_name=_name,
                         msg="FoldX not utilized. Treating input pdb file as it was already optimized.")
-            pdbObj.savePdbFile(path=join(self.work_dir, "folded.pdb"))
+            pdbObj.savePdbFile(path=join(self.tmp_dir, "folded.pdb"))
         if self.dynamic:
             if self.foldx:
-                self.foldx_handler.minimize_energy(working_dir=self.work_dir)
+                self.foldx_handler.minimize_energy(working_dir=self.tmp_dir)
             os.chdir(self.work_dir)
-            shutil.move("input.pdb","original_input.pdb")
-            shutil.move("folded.pdb","input.pdb")
-            try:
-                run_cabs(config=self.config)
-            except logger.CabsError:
-                raise
+            shutil.move(join(self.tmp_dir,"folded.pdb"),"input.pdb")
+            run_cabs(config=self.config)
         if self.foldx:
-            shutil.move(join(self.work_dir, "folded.pdb"), join(self.work_dir, "input.pdb"))
-            self.foldx_handler.minimize_energy(working_dir=self.work_dir)
-        analyze(config=self.config, target="folded.pdb", working_dir=self.work_dir)
+            shutil.move(join(self.work_dir, "folded.pdb"), join(self.tmp_dir, "input.pdb"))
+            self.foldx_handler.minimize_energy(working_dir=self.tmp_dir)
+        analyze(config=self.config, target="folded.pdb", working_dir=self.tmp_dir, agg_work_dir=self.work_dir)
         if self.movie:
             self.createMovie()
-        self.postProcessing()
+        self.postProcessing(work_dir=self.tmp_dir, final=True, model_name="folded")
+        shutil.move(join(self.tmp_dir, "folded.pdb"), join(self.work_dir, "output.pdb"))
+        shutil.move(join(self.tmp_dir, "A3D.csv"), join(self.work_dir, "A3D.csv"))
         # self.cleanup()
 
 
@@ -148,10 +147,10 @@ class Job:
         if err: logger.warning(module_name="FoldX", msg=err)
         logger.to_file(filename=outfile, content=out, allow_err=False)
 
-    def postProcessing(self):
+    def postProcessing(self, work_dir="", final=True, model_name="folded"):
         '''
         '''
-        prepare_output(work_dir=self.work_dir,final=True,model_name="folded")
+        prepare_output(work_dir=work_dir, final=final, model_name=model_name)
         try:
             os.chdir(self.work_dir)
             sedCmd = ["sed -i \'/^TER /d\' output.pdb"] #remove lines starting with TER

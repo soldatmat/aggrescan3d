@@ -69,7 +69,7 @@ class FoldxWrap:
         if err: logger.warning(module_name="FoldX", msg=err)
         logger.to_file(filename=outfile, content=out, allow_err=False)
 
-#TODO proper cleanup handling this is a mess 
+#TODO proper cleanup handling this is a mess + is this even necessary?
     def _cleanup(self, working_dir, mut=False):
         """Remove symlinks and unnecessary files from a directory after a run"""
         os.unlink("rotabase.txt")
@@ -93,7 +93,7 @@ class FoldxWrap:
 
     def _check_files(self):
         if not isfile(join(self.bin_dir,"rotabase.txt")) or not isfile(join(self.bin_dir,"foldx")):
-            raise logger.FoldXError("Provided FoldX directory misses either %s or %s " % ("rotabase.txt", "foldx") +
+            raise logger.FoldXError("Provided FoldX directory (%s) misses either %s or %s " % (self.bin_dir, "rotabase.txt", "foldx") +
                                     "files which are required for the program to run.")
         if not isfile(self.fold_config):
             try:

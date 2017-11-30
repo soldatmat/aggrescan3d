@@ -17,26 +17,23 @@ def runProgram():
     except KeyboardInterrupt:
         logger.info(module_name=_name,msg="Interrupted by user")
     except logger.AggrescanError as custom_error:
-        logger.exit_program(module_name=_name,
-                            msg="Module",
+        logger.exit_program(module_name=custom_error.name,
+                            msg=custom_error.logger_msg,
                             traceback=_tr.format_exc(),
                             exc=custom_error)
-    except logger.CabsError as cabs_error:
-        logger.exit_program(module_name="CABS",
-                            msg="CABS encountered an error",
-                            traceback=_tr.format_exc(),
-                            exc=cabs_error)
     except Exception as e:
         logger.critical(module_name=_name,
-                                        msg="Unhandled Exception caught: %s. Raising" % e.message)
+                        msg="Unhandled Exception caught: %s. Raising" % e.message)
         raise
 
     finally:
-        if logger.get_log_level() < 3:
-            shutil.rmtree(a.get_tempdir(),ignore_errors=True)
-            logger.log_file(module_name=_name, msg="Removing temporary files")
-        else:
-            logger.log_file(module_name=_name, msg="Verbosity higher than 2 - temporary files kept in %s" % a.get_tempdir())
+        # if logger.get_log_level() < 3:
+        #     shutil.rmtree(a.get_tempdir(),ignore_errors=True)
+        #     logger.log_file(module_name=_name, msg="Removing temporary files")
+        # else:
+        #     logger.log_file(module_name=_name, msg="Verbosity higher than 2 - temporary files kept in %s" % a.get_tempdir())
+        # shutil.rmtree(a.get_tempdir(),ignore_errors=True)
+        logger.log_file(module_name=_name, msg="Removing temporary files")
         logger.close_log()
 
 

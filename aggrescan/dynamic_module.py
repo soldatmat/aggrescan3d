@@ -40,13 +40,15 @@ def run_cabs(config, pdb_input="input.pdb"):
         with open(join(real_work_dir, "CABSerror"), 'w') as f:
             f.write(err)
         _cleanup_files(work_dir=real_work_dir, cabs_dir=real_cabs_dir, clean=False)
-        raise logger.CabsError("Please see CABSerror file within your work directory for more details")
+        raise logger.CabsError("Please see CABSerror file within your work directory for more details",
+                               err_file="CABSerror")
     try:
         _check_output(models_dir=real_models_dir, n_models=config["n_models"])
     except logger.CabsError:
         shutil.move(join(real_cabs_dir, "CABSlog"), join(real_work_dir, "CABSlog"))
         _cleanup_files(work_dir=real_work_dir, cabs_dir=real_cabs_dir, clean=False)
-        raise logger.CabsError("Please see CABSlog file within your work directory for more details")
+        raise logger.CabsError("Please see CABSlog file within your work directory for more details",
+                               err_file="CABSlog")
 
     shutil.copyfile(pdb_input, join("output_pdbs", pdb_input))
     os.chdir("output_pdbs")
@@ -56,7 +58,7 @@ def run_cabs(config, pdb_input="input.pdb"):
     averages = {}
     for model in models:
         model_path = abspath(model)
-        analyze(config=config, target=model_path, working_dir=real_models_dir)
+        analyze(config=config, target=model_path, working_dir=real_models_dir, agg_work_dir=real_work_dir)
         stats = prepare_output(work_dir=real_models_dir, final=False, model_name=model.split(".")[0])
         current_avg = stats["All"]["avg_value"]
         averages[model] = current_avg
@@ -65,7 +67,7 @@ def run_cabs(config, pdb_input="input.pdb"):
             top = model
         shutil.move("A3D.csv", join(real_work_dir, "stats", model.split(".")[0] + ".csv"))
         shutil.move(model, join(real_work_dir, "models", model))
-    analyze(config=config, target=pdb_input, working_dir=real_models_dir)
+    analyze(config=config, target=pdb_input, working_dir=real_models_dir, agg_work_dir=real_work_dir)
     stats = prepare_output(work_dir=real_models_dir, final=False, model_name=pdb_input.split(".")[0])
     current_avg = stats["All"]["avg_value"]
     averages[pdb_input] = current_avg

@@ -6,12 +6,12 @@ import logger
 _name = "Analysis"
 
 
-def aggregation_analysis(config, target="input.pdb", working_dir="."):
+def aggregation_analysis(config, target="input.pdb", working_dir=".",agg_work_dir=""):
     """Takes Aggrescaan3D Job class config as an argument and should never change it"""
     if config["naccess"]:
-        _run_naccess(target=target, working_dir=working_dir, program_dir=config["program_dir"])
+        _run_naccess(target=target, working_dir=working_dir, program_dir=config["program_dir"], agg=agg_work_dir)
     else:
-        _run_free_sasa(target=target, working_dir=working_dir, program_dir=config["program_dir"])
+        _run_free_sasa(target=target, working_dir=working_dir, program_dir=config["program_dir"], agg=agg_work_dir)
     _run_aggrescan(target=target, working_dir=working_dir, config=config)
 
 
@@ -27,23 +27,25 @@ def _run_aggrescan(target, working_dir, config):
     logger.to_file(filename=join(config["tmp_dir"], "input_output"), content=out, allow_err=False)
 
 
-def _run_free_sasa(target="folded.pdb", working_dir=".", program_dir=""):
+def _run_free_sasa(target="folded.pdb", working_dir=".", program_dir="", agg=""):
     sasa_dir = join(program_dir, "freesasa-2.0.1", "src", "freesasa")
     sasa_cmd = [sasa_dir, "--resolution", "100", target, "--radii", "naccess", "--format", "pdb", "--format", "rsa"]
     logger.debug(module_name="freeSasa", msg="Starting freeSasa with %s" % " ".join(sasa_cmd))
     out, err = Popen(sasa_cmd, stdout=PIPE, stderr=PIPE).communicate()
-    if err: logger.exit_program(module_name="freeSasa",
-                                msg="freeSasa encountered an error: %s Quitting." % err.strip("\n"), traceback=False)
+    if err:
+        logger.to_file(filename="ErrorLog", content=err)
+        raise logger.ASAError(program_name="freeSasa", filename=join(agg,"ErrorLog"))
     logger.to_file(filename="sasa.out", content=out, allow_err=False)
 
 
-def _run_naccess(target="folded.pdb", working_dir=".", program_dir=""):
+def _run_naccess(target="folded.pdb", working_dir=".", program_dir="", agg=""):
     naccess_dir = join(program_dir, "naccess2.1.1", "naccess")
     naccess_cmd = [naccess_dir, target, "-p", "1.4", "-z", "0.05"]
     logger.debug(module_name=_name, msg="running naccess program with %s" % " ".join(naccess_cmd))
     out, err = Popen(naccess_cmd, stdout=PIPE, stderr=PIPE).communicate()
-    if err: logger.exit_program(module_name="Naccess",
-                                msg="Naccess encountered an error: %s Quitting." % err.strip("\n"), traceback=False)
+    if err:
+        logger.to_file(filename="ErrorLog", content=err)
+        raise logger.ASAError(program_name="Naccess", filename=join(agg,"ErrorLog"))
     try:
         for msg in out.split("\n"):
             if msg:

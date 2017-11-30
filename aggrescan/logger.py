@@ -173,7 +173,7 @@ def exit_program(module_name=_name, msg="Shutting down", traceback=None, exc=Non
     Exits the program, depending on options might do it quietly, raise, or print traceback
     :param module_name: string with  the calling module's name
     :param msg: string, message to be printed when the program exits
-    :param traceback: bool, if log level is high traceback will be printed
+    :param traceback: str, if log level is high traceback will be printed
     :param exc: a specific exception passed by the caller
     :return: None
     """
@@ -189,22 +189,41 @@ def exit_program(module_name=_name, msg="Shutting down", traceback=None, exc=Non
 
 
 class AggrescanError(Exception):
-    def __init__(self, *args):
+    def __init__(self, *args, **kwargs):
+        self.name = ""
+        self.err_file = ""
+        self.log_if_remote = ""
+        if "name" in kwargs: self.name = kwargs["name"]
+        if "err_file" in kwargs: self.err_file = kwargs["err_file"]
+        self.logger_msg = self.name + " encountered an error"
         Exception.__init__(self, *args)
 
 
 class FoldXError(AggrescanError):
     def __init__(self, *args):
+        _module_name = "FoldX"
         if args:
-            msg = "FoldX encountered an error. " + args[0]
-            AggrescanError.__init__(self, msg)
+            AggrescanError.__init__(self, args[0], name=_module_name)
         else:
             AggrescanError.__init__(self)
 
+
 class CabsError(AggrescanError):
-    def __init__(self,*args):
+    def __init__(self, *args, **kwargs):
+        _module_name = "CABS"
+        err_file = ""
+        if "err_file" in kwargs:
+            err_file = kwargs["err_file"]
         if args:
-            msg = "CABS encountered an error. " + args[0]
-            AggrescanError.__init__(self, msg)
+            AggrescanError.__init__(self, args[0], name=_module_name, err_file=err_file)
         else:
             AggrescanError.__init__(self)
+
+
+class ASAError(AggrescanError):
+    def __init__(self, program_name, filename):
+        _module_name = "ASA"
+        msg = "Aggrescan encountered an error while performing accessibility calculations with %s. " \
+                "See the details in %s" % (program_name, filename)
+        Exception.__init__(self, msg, _name=_module_name, err_file = filename)
+
