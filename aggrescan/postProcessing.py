@@ -148,16 +148,13 @@ def prepare_output(work_dir="", final=True, model_name=""):
     Calls make_plots, save_stats and append_scores, see details there
     :param work_dir: Working dir of Aggrescan3D run
     :param final: [bool] if True data is plotted and output.pdb generated to work_dir
-    :return: None
+    :return: dictionary - {chainID: {"min_value" : val, "max_value" : val,
+                           "total_value" : val, "avg_value" : val}}
     """
-    #TODO ogarnac jak to dobrze zrobic z katalogami i czy joinowac czy po prostu zmienic
-    data,stats = get_scores(os.path.join(work_dir,"A3D.csv"))
-    save_stas(data=json.dumps(stats),output=model_name+"_stats",work_dir=work_dir)
+    data,stats = get_scores(os.path.join(work_dir, "A3D.csv"))
+    save_stas(data=json.dumps(stats),output=model_name+"_stats", work_dir=work_dir)
     if final:
         make_plots(data=data, work_dir=work_dir)
-        append_scores(a3d=os.path.join(work_dir, "A3D.csv"), in_pdb=os.path.join(work_dir,"folded.pdb"),
-                      out_pdb=os.path.join(work_dir,"output.pdb"), work_dir=work_dir)
+        append_scores(a3d=os.path.join(work_dir, "A3D.csv"), in_pdb=os.path.join(work_dir, "folded.pdb"),
+                      out_pdb=os.path.join(work_dir, "output.pdb"), work_dir=work_dir)
     return stats
-    #TODO split for server usage?
-    # append_scores(a3d="A3D.csv",in_pdb=os.path.join(work_dir,in_pdb),out_pdb=out_pdb,work_dir=work_dir)
-

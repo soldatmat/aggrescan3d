@@ -51,7 +51,7 @@ _prefix = color_prefix
 
 
 
-def setup(log_level=2,remote=False,work_dir = ''):
+def setup(log_level=2, remote=False, work_dir = ''):
     global _log_level,_color,_stream,_remote,_line_break,_prefix
     global _line_format,_middle_line_format,_first_line_format,_last_line_format
     _remote = remote
@@ -211,11 +211,8 @@ class FoldXError(AggrescanError):
 class CabsError(AggrescanError):
     def __init__(self, *args, **kwargs):
         _module_name = "CABS"
-        err_file = ""
-        if "err_file" in kwargs:
-            err_file = kwargs["err_file"]
         if args:
-            AggrescanError.__init__(self, args[0], name=_module_name, err_file=err_file)
+            AggrescanError.__init__(self, args[0], name=_module_name, **kwargs)
         else:
             AggrescanError.__init__(self)
 
@@ -225,5 +222,5 @@ class ASAError(AggrescanError):
         _module_name = "ASA"
         msg = "Aggrescan encountered an error while performing accessibility calculations with %s. " \
                 "See the details in %s" % (program_name, filename)
-        Exception.__init__(self, msg, _name=_module_name, err_file = filename)
+        AggrescanError.__init__(self, msg, name=_module_name, err_file = filename)
 

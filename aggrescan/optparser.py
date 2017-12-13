@@ -22,6 +22,7 @@ _shorts = {
     'm' : 'movie',
     'n' : 'naccess',
     'o' : 'output',
+    'r' : 'remote',
     'cabs' : "cabs_dir",
     'cabs_config' : 'cabs_config'
 }
@@ -95,14 +96,13 @@ def parse(options):
                         help=''
                         )
 
-    parser.add_argument('-o',
-                        '--output',
-                        metavar='',
-                        default="sys.stderr",
-                        type=str,
-                        help="""Decides where the log messages are printed. Default value means they are redirected to 
-                                stderr, if a value is provided a file with that name will be created instead.
-                                Please note that file creation happens after config file parsing so parser warnings might get lost.""")
+    parser.add_argument('-r',
+                        '--remote',
+                        default=False,
+                        action="store_true",
+                        help='Automatically redirects output to a Agglog file created in the working directory,' 
+                             'turns off log coloring. Piping standard error will not work with this option.' 
+                             'If a log file already exists it will be appended to.')
 
     parser.add_argument('-ow',
                         '--overwrite',
@@ -124,8 +124,8 @@ def parse(options):
                         default=1,
                         type=int,
                         help="""Sets the verbosity of the program 
-                        0 for silent mode (only critical messages) and 4 for maximum verbosity. 
-                        Verbosity level 3 might raise some Exceptions that would otherwise only be logged as critical messages""")
+                                0 for silent mode (only critical messages) and 4 for maximum verbosity. 
+                                Verbosity level 3 might raise some Exceptions that would otherwise only be logged as critical messages""")
 
     parser.add_argument('-ch',
                         '--chain',
@@ -140,8 +140,8 @@ def parse(options):
                         default='',
                         type=str,
                         help="""Create a short movie of the result protein. Available formats: mp4, webm
-				Usage: -m mp4
-				Please note pymol and avconv are used and need to be installed for this option to work""")
+				                Usage: -m mp4
+				                Please note pymol and avconv are used and need to be installed for this option to work""")
 
     parser.add_argument('-n',
                         '--naccess',
@@ -161,11 +161,14 @@ def parse(options):
     with open(magic,'r') as f:
         program_dir = f.read().strip()
 
-    cabs_config = ''
+    cabs_config, foldx = '', ''
     if read.cabs_config:
         cabs_config = abspath(read.cabs_config)
+    if read.foldx:
+        foldx = abspath(read.foldx)
     work_dir = abspath(read.work_dir)
     tmp_dir = join(work_dir,"tmp")
+
     options = {
         'protein' : read.protein,
         'dynamic' : read.dynamic,
@@ -178,8 +181,8 @@ def parse(options):
         'movie'   : read.movie,
         'naccess' : read.naccess,
         'program_dir' : program_dir,
-	    "foldx" : read.foldx,
-        'output' : read.output,
+	    "foldx" : foldx,
+        'remote' : read.remote,
         "cabs_dir" : read.cabs_dir,
         "cabs_config" : cabs_config,
         "n_models" : read.n_models,

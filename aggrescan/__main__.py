@@ -9,7 +9,7 @@ _name = "Main"
 
 def runProgram():
     options = opt.parse(options=sys.argv[1:])
-    logger.setup(log_level=options['verbose'], remote=False,work_dir=options["work_dir"])
+    logger.setup(log_level=options['verbose'], remote=options['remote'], work_dir=options["work_dir"])
     a = Job(config=options)
     try:
         a.runJob()

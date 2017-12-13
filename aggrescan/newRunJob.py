@@ -1,37 +1,45 @@
 #!/usr/bin/env python
 import os
 import shutil
-import tarfile
 import re
 import json
-from subprocess import Popen,PIPE
-from os.path import exists, isdir, join, abspath, isfile
+from subprocess import Popen, PIPE
+from os.path import exists, isdir, join, isfile
 import logger
 import pdb
 from postProcessing import prepare_output
-from collections import OrderedDict
 from analysis import aggregation_analysis as analyze
 from dynamic_module import run_cabs
 from foldx_module import FoldxWrap as fold
 from glob import glob
 
-__all__=["Job"]
+__all__ = ["Job"]
 _name = "runJob"
 
-#TODO reorganizacja w moduly
+# TODO reorganizacja w moduly
+'''
+Note to future self:
+Pdb files fate during simulation is as follows:
+original_input.pdb is kept during all the simulation and then renamed as input.pdb 
+input.pdb is the foldx result at each simulation stage, and is the "current" file
+folded.pdb is a product of calculations usually soon renamed to input.pdb
+output.pdb is the final product of the simulation 
+Whole thing is a mess mostly due to how foldx works
+'''
+
 
 class Job:
-    def __init__(self,config):
+    def __init__(self, config):
         for argName,argValue in config.items():
-            setattr(self,argName,argValue)
-            logger.debug(module_name=_name,msg="Setting %s to %s" % (argName,argValue))
+            setattr(self,argName, argValue)
+            logger.debug(module_name=_name, msg="Setting %s to %s" % (argName, argValue))
         self.config = config
         if exists(self.work_dir):
             if not isdir(self.work_dir):
                 logger.exit_program(module_name=_name,
                                     msg='Selected working directory: %s already exists and is not a directory. Quitting.' % self.work_dir,
                                     traceback=False)
-            if self.overwrite and isfile(join(self.work_dir,"output.pdb")):
+            if self.overwrite and isfile(join(self.work_dir, "output.pdb")):
                 logger.exit_program(module_name=_name,
                                     msg="The --overwrite options was seen. \nStopping the program to avoid overwriting files (workdir exists and contains output.pdb).",
                                     traceback=False)
@@ -50,10 +58,10 @@ class Job:
 
     def runJob(self):
         if self.foldx:
-            self.foldx_handler = fold(foldx_dir=self.foldx,script_dir=self.program_dir)
-        logger.info(module_name=_name,msg='Starting aggrescan3d job on: %s' % self.protein)
+            self.foldx_handler = fold(foldx_dir=self.foldx, script_dir=self.program_dir)
+        logger.info(module_name=_name, msg='Starting aggrescan3d job on: %s' % self.protein)
         logger.info(module_name=_name, msg="Creating pdb object from: %s" % self.protein)
-        pdbObj = pdb.Pdb(self.protein,output=join(self.work_dir,'input.pdb'),chain=self.chain)
+        pdbObj = pdb.Pdb(self.protein, output=join(self.work_dir,'input.pdb'), chain=self.chain)
         pdbObj.validate()
         pdbObj.savePdbFile(path=join(self.work_dir, "original_input.pdb"))
         pdbObj.savePdbFile(path=join(self.tmp_dir, "input.pdb"))
@@ -67,33 +75,31 @@ class Job:
                                     msg="FoldX required for mutation analysis. To run aggrescan on a mutant without FoldX"
                                         " provide a mutant pdb file and run Aggrescan3D on it.",
                                     traceback=False)
-        if not self.foldx:
+
+        if self.foldx:
+            self.foldx_handler.minimize_energy(working_dir=self.tmp_dir)
+        else:
             logger.info(module_name=_name,
                         msg="FoldX not utilized. Treating input pdb file as it was already optimized.")
             pdbObj.savePdbFile(path=join(self.tmp_dir, "folded.pdb"))
+
         if self.dynamic:
-            if self.foldx:
-                self.foldx_handler.minimize_energy(working_dir=self.tmp_dir)
             os.chdir(self.work_dir)
-            shutil.move(join(self.tmp_dir,"folded.pdb"),"input.pdb")
+            shutil.move(join(self.tmp_dir, "folded.pdb"), "input.pdb")
             run_cabs(config=self.config)
-        if self.foldx:
-            shutil.move(join(self.work_dir, "folded.pdb"), join(self.tmp_dir, "input.pdb"))
-            self.foldx_handler.minimize_energy(working_dir=self.tmp_dir)
+            shutil.move(join(self.work_dir, "folded.pdb"), join(self.tmp_dir, "folded.pdb"))
         analyze(config=self.config, target="folded.pdb", working_dir=self.tmp_dir, agg_work_dir=self.work_dir)
         if self.movie:
             self.createMovie()
         self.postProcessing(work_dir=self.tmp_dir, final=True, model_name="folded")
-        shutil.move(join(self.tmp_dir, "folded.pdb"), join(self.work_dir, "output.pdb"))
-        shutil.move(join(self.tmp_dir, "A3D.csv"), join(self.work_dir, "A3D.csv"))
-        # self.cleanup()
+        self.cleanup()
 
 
-    def runMutation(self,mutate=""):
+    def runMutation(self, mutate=""):
         os.chdir(self.tmp_dir)
-        logger.to_file(filename="individual_list.txt",content=mutate)
+        logger.to_file(filename="individual_list.txt", content=mutate)
 
-        foldInputM= re.sub("input","RepairPDB_input",self.fold_input)
+        foldInputM= re.sub("input","RepairPDB_input", self.fold_input)
         foldInputM = re.sub("<RepairPDB>#;",
                              "<Stability>#;\n<BuildModel>#,individual_list.txt;",
                              foldInputM)
@@ -129,21 +135,21 @@ class Job:
 
     def minimize_energy(self):
         os.chdir(self.tmp_dir)
-        fold_cmd = [join(self.fold_dir,"foldx"),"-runfile", self.foldConfigFile]
+        fold_cmd = [join(self.fold_dir, "foldx"), "-runfile", self.foldConfigFile]
         self._run_foldx(cmd=fold_cmd, msg="Starting FoldX energy minimalization", outfile="finalRepair.out")
         try:
-            shutil.move("RepairPDB_input_1.pdb",join(self.work_dir,"folded.pdb"))
+            shutil.move("RepairPDB_input_1.pdb",join(self.work_dir, "folded.pdb"))
         except IOError:
             pass
-        shutil.move("RepairPDB_input.pdb",join(self.work_dir,"folded.pdb"))
-        shutil.move("RepairPDB_input.fxout","foldxout.pdb")
+        shutil.move("RepairPDB_input.pdb", join(self.work_dir, "folded.pdb"))
+        shutil.move("RepairPDB_input.fxout", "foldxout.pdb")
         return
 
     def _run_foldx(self, cmd='', msg='', outfile=''):
         '''Assumes its run in / called from the tmp directory'''
         logger.info(module_name="FoldX", msg=msg)
         logger.debug(module_name="FoldX", msg="Starting FoldX with %s" % " ".join(cmd))
-        out,err = Popen(cmd,stdout=PIPE,stderr=PIPE).communicate()
+        out,err = Popen(cmd,stdout=PIPE, stderr=PIPE).communicate()
         if err: logger.warning(module_name="FoldX", msg=err)
         logger.to_file(filename=outfile, content=out, allow_err=False)
 
@@ -152,7 +158,7 @@ class Job:
         '''
         prepare_output(work_dir=work_dir, final=final, model_name=model_name)
         try:
-            os.chdir(self.work_dir)
+            os.chdir(self.tmp_dir)
             sedCmd = ["sed -i \'/^TER /d\' output.pdb"] #remove lines starting with TER
             out,err = Popen(sedCmd,stdout=PIPE,stderr=PIPE,shell=True).communicate()
             if err: logger.warning(module_name="sed",msg="sed reports an error while processing output.pdb: %s" % err)
@@ -191,8 +197,15 @@ class Job:
         return mutation
 
     def cleanup(self):
+        """Move output from the temporary directory to work directory before the former is deleted"""
+        os.chdir(self.tmp_dir)
         shutil.move(join(self.tmp_dir, "A3D.csv"), join(self.work_dir, "A3D.csv"))
-
+        shutil.move(join(self.tmp_dir, "output.pdb"), join(self.work_dir, "output.pdb"))
+        shutil.move(join(self.work_dir, "original_input.pdb"), join(self.work_dir, "input.pdb"))
+        extensions = [".svg", ".png"]
+        for ext in extensions:
+            for f in glob("*%s" % ext):
+                shutil.move(f, join(self.work_dir, f))
 
 
     def save_config(self,config):
@@ -202,14 +215,14 @@ class Job:
                 for mutation in argValue:
                     tmp += json.dumps(mutation)+"\n" #assuming its a mutation entry, which should be dumps'able
             elif argValue:
-                tmp +="%s : %s\n" % (argName,argValue)
+                tmp +="%s : %s\n" % (argName, argValue)
         logger.to_file(filename=join(self.work_dir, "config.ini"), content=tmp)
 
     def createMovie(self):
         '''First uses paintit.py to create movie frame png, then run avconv to create a movie'''
         os.chdir(self.tmp_dir)
-        pymCmd = "pymol -qc %s -- s input.pdb input_output ." % join(self.program_dir,"paintit.py")
-        logger.debug(module_name="pyMol",msg="Pymol ran with: %s" % pymCmd)
+        pymCmd = "pymol -qc %s -- s input.pdb input_output ." % join(self.program_dir, "paintit.py")
+        logger.debug(module_name="pyMol", msg="Pymol ran with: %s" % pymCmd)
 
         try:
             out,err = Popen(pymCmd,stdout=PIPE,stderr=PIPE,shell=True).communicate()
@@ -218,10 +231,10 @@ class Job:
                                         msg="Pymol encountered an error: %s Movie creation failed." % err.strip("\n"))
                 return
         except OSError as e:
-            logger.debug(module_name="pyMol",msg="Exception caught: %s" % e)
-            logger.critical(module_name="pyMol",msg="OSError while launching pymol. Perhaps it's not installed?")
+            logger.debug(module_name="pyMol", msg="Exception caught: %s" % e)
+            logger.critical(module_name="pyMol", msg="OSError while launching pymol. Perhaps it's not installed?")
             return
-        logger.debug(module_name="Pymol",msg="Pymol returned: \n%s" % out)
+        logger.debug(module_name="Pymol", msg="Pymol returned: \n%s" % out)
 
         self.movie = self.movie.strip()
         if self.movie == "mp4":
@@ -237,7 +250,7 @@ class Job:
 
         try:
             logger.debug(module_name="Avconv", msg="Avconv ran with: %s" % avCmd)
-            out,err = Popen(avCmd,stdout=PIPE, stderr=PIPE,shell=True).communicate()
+            out,err = Popen(avCmd,stdout=PIPE, stderr=PIPE, shell=True).communicate()
             if err:
                 logger.debug(module_name="Avconv",
                                     msg="Avconv output: %s" % err.strip("\n"))
@@ -247,12 +260,12 @@ class Job:
                 shutil.move("clip.webm", join(self.work_dir,"clip.webm"))
 
         except OSError as e:
-            logger.critical(module_name="Avconv",msg="OSError while launching avconv. Perhaps it's not installed?")
-            logger.debug(module_name="Avconv",msg="Exception caught: %s" % e)
+            logger.critical(module_name="Avconv", msg="OSError while launching avconv. Perhaps it's not installed?")
+            logger.debug(module_name="Avconv", msg="Exception caught: %s" % e)
 
         except IOError as e2:
             logger.critical(module_name="Avconv", msg="Couldn't move the clip to working directory. Movie creation likely failed")
-            logger.debug(module_name="Avconv",msg="Exception caught: %s" % e2)
+            logger.debug(module_name="Avconv", msg="Exception caught: %s" % e2)
 
         finally:
                 fileList = os.listdir(self.tmp_dir)
@@ -260,15 +273,5 @@ class Job:
                     if ".png" in f:
                         os.remove(f)
 
-
-
     def get_tempdir(self):
         return self.tmp_dir
-
-
-    def sort_dict(self,my_dict):
-        new_dict =OrderedDict()
-        for key, value in sorted(my_dict.iteritems(), key=lambda (k, v): (v, k),reverse=True):
-            new_dict[key]=value
-        return new_dict
-

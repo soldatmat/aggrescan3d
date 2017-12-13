@@ -1,4 +1,5 @@
 import os
+import errno
 import shutil
 import logger
 from os.path import join, abspath
@@ -20,13 +21,13 @@ def run_cabs(config, pdb_input="input.pdb"):
     real_cabs_dir = os.path.join(real_work_dir, "CABS_sim")
     real_models_dir = os.path.join(real_cabs_dir, "output_pdbs")
     try:
-        os.mkdir(real_cabs_dir)
-        os.mkdir("models")
-        os.mkdir("stats")
+        _makedir(real_cabs_dir)
+        _makedir("models")
+        _makedir("stats")
         shutil.copyfile(pdb_input, os.path.join(real_cabs_dir,
                                                 pdb_input))  # keep the original input pdb intact, have a copy for simulation
     except OSError:
-        pass  # Most likely the folder and the file already exist.  Shouldn't happen in production
+        raise logger.CabsError("Failed to prepare CABS directory at: %s" % real_cabs_dir)
 
     os.chdir(real_cabs_dir)
     logger.info(module_name=_name,
@@ -79,7 +80,7 @@ def run_cabs(config, pdb_input="input.pdb"):
         json.dump(_sort_dict(my_dict=averages), avg)
     os.chdir(real_work_dir)
     _cleanup_files(work_dir=real_work_dir, cabs_dir=real_cabs_dir, input_pdb=pdb_input, top=top, clean=True)
-    superimpose(first_model="pre_cabs.pdb", second_model="folded.pdb", program_dir=config["program_dir"])
+    superimpose(first_model="input.pdb", second_model="folded.pdb", program_dir=config["program_dir"])
 
 
 def _prepare_command(pdb_input="input.pdb", cabs_dir=".", cabs_config='', n_models=12):
@@ -104,7 +105,6 @@ def _cleanup_files(work_dir="", cabs_dir="", input_pdb="", top="", clean=True):
     if clean:
         shutil.move(join(cabs_dir, "plots", "RMSF_seq.png"), join(work_dir, "CABSflex_rmsf.png"))
         shutil.move(join(cabs_dir, "plots", "RMSF.csv"), join(work_dir, "CABSflex_rmsf.csv"))
-        shutil.copyfile(input_pdb, "pre_cabs.pdb")
         shutil.copyfile(join(work_dir, "models", top.strip()), join(work_dir, "folded.pdb"))
         shutil.copyfile(join(cabs_dir, "output_pdbs", "averages"), "averages")
 
@@ -124,18 +124,21 @@ def _cleanup_files(work_dir="", cabs_dir="", input_pdb="", top="", clean=True):
 
 
 def superimpose(first_model, second_model, program_dir):
-    pymol_cmd = ["pymol", "-cq", join(program_dir, "superimpose.pml"), "--", first_model, second_model]
-    out, err = Popen(pymol_cmd, stdout=PIPE, stderr=PIPE).communicate()
-    if err:
-        logger.warning(module_name="Pymol",
-                       msg="Pymol reports an error: %s" % err)
     try:
+        pymol_cmd = ["paymol", "-cq", join(program_dir, "superimpose.pml"), "--", first_model, second_model]
+        out, err = Popen(pymol_cmd, stdout=PIPE, stderr=PIPE).communicate()
+        if err:
+            logger.warning(module_name="Pymol",
+                           msg="Pymol reports an error: %s" % err)
         shutil.move("superimposed.png", "CABSflex_supe.png")
+    except OSError:
+        logger.info(module_name=_name,
+                    msg="Pymol failed to launch (most likely not present on the system)."
+                        "Couldn't create a superimposed picture of CABS input and output ")
     except (shutil.Error, IOError):
         logger.critical(module_name="Pymol",
                         msg="Pymol failed to create a superimposed image for input and "
                             "most aggregation prone CABS model")
-
 
 def _del_cabs_dir(cabs_dir="CABS_sim"):
     shutil.rmtree(cabs_dir, ignore_errors=True)
@@ -143,7 +146,7 @@ def _del_cabs_dir(cabs_dir="CABS_sim"):
 
 def _check_output(models_dir, n_models):
     """Check if all the required files were created"""
-    _file_list = ["CABSlog"]
+    _file_list = ["CABS.log"]
     _file_list.extend([join(models_dir, "model_%s.pdb" % str(i)) for i in range(n_models)])
     _file_list.append(join("plots", "RMSF_seq*"))
     _file_list.append(join("plots", "RMSF*"))
@@ -160,3 +163,13 @@ def _sort_dict(my_dict):
     for key, value in sorted(my_dict.iteritems(), key=lambda (k, v): (v, k), reverse=True):
         new_dict[key] = value
     return new_dict
+
+def _makedir(path):
+    """Ignore error if path exists"""
+    try:
+        os.makedirs(path)
+    except OSError as e:
+        if e.errno == errno.EEXIST and os.path.isdir(path):
+            pass
+        else:
+            raise

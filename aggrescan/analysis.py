@@ -1,3 +1,4 @@
+import os
 from os.path import join, abspath
 from subprocess import PIPE, Popen
 from aggrescan_3d import run as run_aggrescan_3d
@@ -8,6 +9,7 @@ _name = "Analysis"
 
 def aggregation_analysis(config, target="input.pdb", working_dir=".",agg_work_dir=""):
     """Takes Aggrescaan3D Job class config as an argument and should never change it"""
+    os.chdir(working_dir)  # Just in case one of the programs handles abspaths poorly
     if config["naccess"]:
         _run_naccess(target=target, working_dir=working_dir, program_dir=config["program_dir"], agg=agg_work_dir)
     else:
@@ -33,8 +35,9 @@ def _run_free_sasa(target="folded.pdb", working_dir=".", program_dir="", agg="")
     logger.debug(module_name="freeSasa", msg="Starting freeSasa with %s" % " ".join(sasa_cmd))
     out, err = Popen(sasa_cmd, stdout=PIPE, stderr=PIPE).communicate()
     if err:
-        logger.to_file(filename="ErrorLog", content=err)
-        raise logger.ASAError(program_name="freeSasa", filename=join(agg,"ErrorLog"))
+        _fname = join(agg, "ErrorLog")
+        logger.to_file(_fname, content=err)
+        raise logger.ASAError(program_name="freeSasa", filename=_fname)
     logger.to_file(filename="sasa.out", content=out, allow_err=False)
 
 
@@ -44,8 +47,9 @@ def _run_naccess(target="folded.pdb", working_dir=".", program_dir="", agg=""):
     logger.debug(module_name=_name, msg="running naccess program with %s" % " ".join(naccess_cmd))
     out, err = Popen(naccess_cmd, stdout=PIPE, stderr=PIPE).communicate()
     if err:
-        logger.to_file(filename="ErrorLog", content=err)
-        raise logger.ASAError(program_name="Naccess", filename=join(agg,"ErrorLog"))
+        _fname = join(agg,"ErrorLog")
+        logger.to_file(filename=_fname, content=err)
+        raise logger.ASAError(program_name="Naccess", filename=_fname)
     try:
         for msg in out.split("\n"):
             if msg:
