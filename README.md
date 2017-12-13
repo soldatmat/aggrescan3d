@@ -1,5 +1,7 @@
 # README #
 This is a repository for Aggrescan3D standalone application. 
+# Please note that the application is still in development so the wiki page might not be consistent with the program itself.
+# Run aggrescan -h to see a full list of currently implemented options.
 
 ## Detailed instructions and tutorials are provided on [Aggrescan3D WIKI PAGE](https://bitbucket.org/lcbio/aggrescan3d/wiki/Home) ##
 
