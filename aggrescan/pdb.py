@@ -130,9 +130,17 @@ class Pdb:
                     self.onlycalfa += line
                     self.canumber += 1
 
-            if ter.match(line) or counter == end:
+            if counter == end:
                 self.onlycalfa += line
                 self.allatoms += line
+            if ter.match(line):
+                if self.chain:
+                    if line[21] == self.chain:
+                        self.onlycalfa += line
+                        self.allatoms += line
+                else:
+                    self.onlycalfa += line
+                    self.allatoms += line
 
             if (mod.match(line) and len(self.onlycalfa) > 1) or counter == end:
                 break
@@ -140,13 +148,6 @@ class Pdb:
 
 
         self.handler.close()
-
-        # try:
-        #     os.remove('tmpfile')
-        # except OSError:
-        #     logger.debug(module_name=_name,msg="Couldn't remove temporary pdb file")
-        #     pass
-
 
     def _resIndexes(self, body):
         atm = re.compile(r"^ATOM.{9}CA..(?P<seqid>.{3}).(?P<chain>.{1})(?P<resid>.{4})")

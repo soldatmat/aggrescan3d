@@ -51,7 +51,11 @@ def parse(options):
                         '--dynamic',
                         default=False,
                         action='store_true',
-                        help='Not yet implemented')
+                        help='Use the dynamic module for the simulation. '
+                             'CABS flex will be used to perform a protein dynamics simulation '
+                             'If CABS is not installed but present in the filesystem use --cabs_dir to provide a path to its location '
+                             '--cabs_config can be used to provide a CABS config file '
+                             '--n_models can be used to decide how many models will be taken into further calculations')
 
 
     parser.add_argument('-dist',
@@ -93,7 +97,9 @@ def parse(options):
                         metavar='',
                         default=12,
                         type=int,
-                        help=''
+                        help='Sets the number of models CABS will generate in the dynamic analysis.'
+                             'This option will overwrite cabs config file if you chose both options'
+                             ' '
                         )
 
     parser.add_argument('-r',

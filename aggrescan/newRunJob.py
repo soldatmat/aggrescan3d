@@ -16,7 +16,9 @@ from glob import glob
 __all__ = ["Job"]
 _name = "runJob"
 
-# TODO reorganizacja w moduly
+
+
+# TODO Re-write the optparser?
 '''
 Note to future self:
 Pdb files fate during simulation is as follows:
@@ -234,7 +236,6 @@ class Job:
             logger.debug(module_name="pyMol", msg="Exception caught: %s" % e)
             logger.critical(module_name="pyMol", msg="OSError while launching pymol. Perhaps it's not installed?")
             return
-        logger.debug(module_name="Pymol", msg="Pymol returned: \n%s" % out)
 
         self.movie = self.movie.strip()
         if self.movie == "mp4":

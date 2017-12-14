@@ -27,12 +27,12 @@ def runProgram():
         raise
 
     finally:
-        # if logger.get_log_level() < 3:
-        #     shutil.rmtree(a.get_tempdir(),ignore_errors=True)
-        #     logger.log_file(module_name=_name, msg="Removing temporary files")
-        # else:
-        #     logger.log_file(module_name=_name, msg="Verbosity higher than 2 - temporary files kept in %s" % a.get_tempdir())
-        # shutil.rmtree(a.get_tempdir(),ignore_errors=True)
+        if logger.get_log_level() < 3:
+            shutil.rmtree(a.get_tempdir(),ignore_errors=True)
+            logger.log_file(module_name=_name, msg="Removing temporary files")
+        else:
+            logger.log_file(module_name=_name, msg="Verbosity higher than 2 - temporary files kept in %s" % a.get_tempdir())
+        shutil.rmtree(a.get_tempdir(),ignore_errors=True)
         logger.log_file(module_name=_name, msg="Removing temporary files")
         logger.close_log()
 

@@ -25,7 +25,7 @@ def run_cabs(config, pdb_input="input.pdb"):
         _makedir("models")
         _makedir("stats")
         shutil.copyfile(pdb_input, os.path.join(real_cabs_dir,
-                                                pdb_input))  # keep the original input pdb intact, have a copy for simulation
+                                                pdb_input))
     except OSError:
         raise logger.CabsError("Failed to prepare CABS directory at: %s" % real_cabs_dir)
 
@@ -46,9 +46,9 @@ def run_cabs(config, pdb_input="input.pdb"):
     try:
         _check_output(models_dir=real_models_dir, n_models=config["n_models"])
     except logger.CabsError:
-        shutil.move(join(real_cabs_dir, "CABSlog"), join(real_work_dir, "CABSlog"))
+        shutil.move(join(real_cabs_dir, "CABS.log"), join(real_work_dir, "CABS.log"))
         _cleanup_files(work_dir=real_work_dir, cabs_dir=real_cabs_dir, clean=False)
-        raise logger.CabsError("Please see CABSlog file within your work directory for more details",
+        raise logger.CabsError("Please see CABS.log file within your work directory for more details",
                                err_file="CABSlog")
 
     shutil.copyfile(pdb_input, join("output_pdbs", pdb_input))
@@ -81,6 +81,24 @@ def run_cabs(config, pdb_input="input.pdb"):
     os.chdir(real_work_dir)
     _cleanup_files(work_dir=real_work_dir, cabs_dir=real_cabs_dir, input_pdb=pdb_input, top=top, clean=True)
     superimpose(first_model="input.pdb", second_model="folded.pdb", program_dir=config["program_dir"])
+
+
+def superimpose(first_model, second_model, program_dir):
+    try:
+        pymol_cmd = ["paymol", "-cq", join(program_dir, "superimpose.pml"), "--", first_model, second_model]
+        out, err = Popen(pymol_cmd, stdout=PIPE, stderr=PIPE).communicate()
+        if err:
+            logger.warning(module_name="Pymol",
+                           msg="Pymol reports an error: %s" % err)
+        shutil.move("superimposed.png", "CABSflex_supe.png")
+    except OSError:
+        logger.info(module_name=_name,
+                    msg="Pymol failed to launch (most likely not present on the system)."
+                        "Couldn't create a superimposed picture of CABS input and output ")
+    except (shutil.Error, IOError):
+        logger.critical(module_name="Pymol",
+                        msg="Pymol failed to create a superimposed image for input and "
+                            "most aggregation prone CABS model")
 
 
 def _prepare_command(pdb_input="input.pdb", cabs_dir=".", cabs_config='', n_models=12):
@@ -123,23 +141,6 @@ def _cleanup_files(work_dir="", cabs_dir="", input_pdb="", top="", clean=True):
     _del_cabs_dir(cabs_dir=cabs_dir)
 
 
-def superimpose(first_model, second_model, program_dir):
-    try:
-        pymol_cmd = ["paymol", "-cq", join(program_dir, "superimpose.pml"), "--", first_model, second_model]
-        out, err = Popen(pymol_cmd, stdout=PIPE, stderr=PIPE).communicate()
-        if err:
-            logger.warning(module_name="Pymol",
-                           msg="Pymol reports an error: %s" % err)
-        shutil.move("superimposed.png", "CABSflex_supe.png")
-    except OSError:
-        logger.info(module_name=_name,
-                    msg="Pymol failed to launch (most likely not present on the system)."
-                        "Couldn't create a superimposed picture of CABS input and output ")
-    except (shutil.Error, IOError):
-        logger.critical(module_name="Pymol",
-                        msg="Pymol failed to create a superimposed image for input and "
-                            "most aggregation prone CABS model")
-
 def _del_cabs_dir(cabs_dir="CABS_sim"):
     shutil.rmtree(cabs_dir, ignore_errors=True)
 
@@ -163,6 +164,7 @@ def _sort_dict(my_dict):
     for key, value in sorted(my_dict.iteritems(), key=lambda (k, v): (v, k), reverse=True):
         new_dict[key] = value
     return new_dict
+
 
 def _makedir(path):
     """Ignore error if path exists"""
