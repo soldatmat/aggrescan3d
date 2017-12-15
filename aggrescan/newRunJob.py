@@ -17,7 +17,8 @@ __all__ = ["Job"]
 _name = "runJob"
 
 
-
+# TODO ogarnac configReadme porzadnie
+# TODO wiki
 # TODO Re-write the optparser?
 '''
 Note to future self:
@@ -67,7 +68,6 @@ class Job:
         pdbObj.validate()
         pdbObj.savePdbFile(path=join(self.work_dir, "original_input.pdb"))
         pdbObj.savePdbFile(path=join(self.tmp_dir, "input.pdb"))
-
         if self.mutate:
             if self.foldx:
                mutation = self.findMutations(pdbObj=pdbObj)

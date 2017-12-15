@@ -49,7 +49,7 @@ def run_cabs(config, pdb_input="input.pdb"):
         shutil.move(join(real_cabs_dir, "CABS.log"), join(real_work_dir, "CABS.log"))
         _cleanup_files(work_dir=real_work_dir, cabs_dir=real_cabs_dir, clean=False)
         raise logger.CabsError("Please see CABS.log file within your work directory for more details",
-                               err_file="CABSlog")
+                               err_file="CABS.log")
 
     shutil.copyfile(pdb_input, join("output_pdbs", pdb_input))
     os.chdir("output_pdbs")
