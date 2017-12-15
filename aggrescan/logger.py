@@ -224,3 +224,8 @@ class ASAError(AggrescanError):
                 "See the details in %s" % (program_name, filename)
         AggrescanError.__init__(self, msg, name=_module_name, err_file = filename)
 
+
+class InputError(AggrescanError):
+    def __init__(self, *args):
+        _module_name = "OptParser"
+        AggrescanError.__init__(self, *args, name=_module_name)

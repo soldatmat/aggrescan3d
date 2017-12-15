@@ -12,6 +12,7 @@ _name = "AggParser"
 
 _shorts = {
     'p' : 'protein',
+    'm' : 'mutate',
     'd' : 'dynamic',
     'dist': 'distance',
     'w' : 'work_dir',
@@ -19,7 +20,7 @@ _shorts = {
     'v' : 'verbose',
     'ch': 'chain',
     'f' : 'foldx',
-    'm' : 'movie',
+    'mov' : 'movie',
     'n' : 'naccess',
     'o' : 'output',
     'r' : 'remote',
@@ -27,10 +28,18 @@ _shorts = {
     'cabs_config' : 'cabs_config'
 }
 
+class ExtendAction(argparse.Action):
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        items = getattr(namespace, self.dest) or []
+        items.extend(values)
+        setattr(namespace, self.dest, items)
+
+
 def parse(options):
     parser= argparse.ArgumentParser(
         description ='Aggrescan 3D standalone application. Please read and run configReadme.ini to test if the program works.')
-
+    parser.register('action', 'extend', ExtendAction)
 
     parser.add_argument('-c',
                         '--config_file',
@@ -57,6 +66,14 @@ def parse(options):
                              '--cabs_config can be used to provide a CABS config file '
                              '--n_models can be used to decide how many models will be taken into further calculations')
 
+    parser.add_argument('-m',
+                        '--mutate',
+                        metavar='',
+                        default='',
+                        type=str,
+                        nargs='+',
+                        action='extend',
+                        help="""Currently not implemented""")
 
     parser.add_argument('-dist',
                         '--distance',
@@ -127,7 +144,7 @@ def parse(options):
     parser.add_argument('-v',
                         '--verbose',
                         metavar='',
-                        default=1,
+                        default=2,
                         type=int,
                         help="""Sets the verbosity of the program 
                                 0 for silent mode (only critical messages) and 4 for maximum verbosity. 
@@ -140,7 +157,7 @@ def parse(options):
                         type=str,
                         help="""Currently not implemented""")
 
-    parser.add_argument('-m',
+    parser.add_argument('-mov',
                         '--movie',
                         metavar='',
                         default='',
@@ -174,7 +191,10 @@ def parse(options):
         foldx = abspath(read.foldx)
     work_dir = abspath(read.work_dir)
     tmp_dir = join(work_dir,"tmp")
-
+    new_mut = _parse_mut(read.mutate)
+    if new_mut:
+        print new_mut
+        mut.extend(new_mut)
     options = {
         'protein' : read.protein,
         'dynamic' : read.dynamic,
@@ -250,4 +270,26 @@ def parseConfigFile(filename):
 
     except IOError as e:
         logger.exit_program(module_name=_name, msg="Could not load the file %s" % path, exc=e)
-    return parsed,toMutate
+    return parsed, toMutate
+
+
+def _parse_mut(mutation_list):
+    p = re.compile('(?P<oldres>[A-Z]{1})'
+                   '(?P<newres>[A-Z]{1})'
+                   '(?P<id>[0-9]+)'
+                   '(?P<chain>[A-Z]{1})')
+    out_list = []
+    for mutation in mutation_list:
+        try:
+            parsed = p.match(mutation).groups()
+            out_list.append({'oldres' : parsed[0],
+                             'newres' : parsed[1],
+                             'idx': parsed[2],
+                             'chain' : parsed[3]
+                             })
+        except AttributeError:
+            raise logger.InputError(
+                                "Your mutation %s was provided in wrong format. " % mutation +
+                                "Correct formatting is <Oldres><Newres><ID><chain>. "
+                                "For example MW1A. Mind the capital letters. ")
+    return out_list
