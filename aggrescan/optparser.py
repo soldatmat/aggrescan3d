@@ -47,7 +47,6 @@ def parse(options):
                         type=str,
                         help='''Input file with specified config options. One can specify a config file and some additional flags
                             Command line options have priority over config file. 
-                            It is necessary to provide a mutation table in a file if one wants to use the mutation option
                             For further help on creating config files please refer to configReadme.ini''')
 
     parser.add_argument('-i',
@@ -73,7 +72,10 @@ def parse(options):
                         type=str,
                         nargs='+',
                         action='extend',
-                        help="""Currently not implemented""")
+                        help="""Provide a residue mutation. This option can be used multiple times to provide multiple mutations.
+                                The format is: <Old residue><New residue><Residue number><Chain ID> 
+                                For example: MW1A to change the first residue of chain A from methionine to tyrosine.
+                                Please note that this option requires FoldX usage.""")
 
     parser.add_argument('-dist',
                         '--distance',
@@ -193,7 +195,6 @@ def parse(options):
     tmp_dir = join(work_dir,"tmp")
     new_mut = _parse_mut(read.mutate)
     if new_mut:
-        print new_mut
         mut.extend(new_mut)
     options = {
         'protein' : read.protein,
@@ -240,7 +241,7 @@ def parseConfigFile(filename):
                         toMutate.append(json.loads(mutation))
                     except Exception as e:
                         logger.critical(module_name=_name,msg="Error while loading the mutation table in line:\n %s" % line.strip("\n"))
-                        logger.exit_program(module_name=_name,msg="Failed to properly load config file. Quitting.",exc=e)
+                        raise logger.InputError("Failed to properly load config file. Quitting.")
                 else:
                     match = OPTIONRE.match(line)
                     if match:
@@ -268,8 +269,9 @@ def parseConfigFile(filename):
                     else:
                         logger.warning(module_name=_name, msg="line: %s couldn't be parsed" % line.strip("\n"))
 
-    except IOError as e:
-        logger.exit_program(module_name=_name, msg="Could not load the file %s" % path, exc=e)
+    except IOError:
+        raise logger.InputError("Could not load the file %s" % path)
+
     return parsed, toMutate
 
 

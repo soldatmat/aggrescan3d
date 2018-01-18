@@ -37,20 +37,26 @@ class Job:
             setattr(self,argName, argValue)
             logger.debug(module_name=_name, msg="Setting %s to %s" % (argName, argValue))
         self.config = config
-        if exists(self.work_dir):
+        if exists(self.work_dir): # TODO przeniesc handling gowna z folderami do loggera zeby elegancko zamknal morde
             if not isdir(self.work_dir):
-                logger.exit_program(module_name=_name,
-                                    msg='Selected working directory: %s already exists and is not a directory. Quitting.' % self.work_dir,
-                                    traceback=False)
+                raise logger.AggrescanError('Selected working directory: %s already exists and is not a directory. Quitting.' % self.work_dir,
+                                            module_name=_name,
+                                            work_dir_error = True)
             if self.overwrite and isfile(join(self.work_dir, "output.pdb")):
-                logger.exit_program(module_name=_name,
-                                    msg="The --overwrite options was seen. \nStopping the program to avoid overwriting files (workdir exists and contains output.pdb).",
-                                    traceback=False)
+                raise logger.AggrescanError("The --overwrite options was seen. "
+                                            "\nStopping the program to avoid overwriting files (workdir exists and contains output.pdb).",
+                                            module_name=_name,
+                                            work_dir_error = True)
             else:
                 logger.warning(module_name=_name,
                                msg='Working directory already exists (possibly overwriting previous results -ow to prevent this behavior)')
         else:
-            os.mkdir(self.work_dir)
+            try:
+                os.mkdir(self.work_dir)
+            except OSError:
+                raise logger.AggrescanError("Could not create working directory at %s" % self.work_dir,
+                                            module_name= _name,
+                                            work_dir_error = True)
         try:
             os.mkdir(self.tmp_dir)
         except OSError:
@@ -62,7 +68,8 @@ class Job:
     def runJob(self):
         if self.foldx:
             self.foldx_handler = fold(foldx_dir=self.foldx, script_dir=self.program_dir)
-        logger.info(module_name=_name, msg='Starting aggrescan3d job on: %s' % self.protein)
+        to_display = self.chain or "all"
+        logger.info(module_name=_name, msg='Starting aggrescan3d job on: %s with %s chain(s) selected' % (self.protein, to_display))
         logger.info(module_name=_name, msg="Creating pdb object from: %s" % self.protein)
         pdbObj = pdb.Pdb(self.protein, output=join(self.work_dir,'input.pdb'), chain=self.chain)
         pdbObj.validate()
@@ -73,10 +80,9 @@ class Job:
                mutation = self.findMutations(pdbObj=pdbObj)
                self.foldx_handler.build_mutant(working_dir=self.tmp_dir, mutation_list=mutation)
             else:
-                logger.exit_program(module_name=_name,
-                                    msg="FoldX required for mutation analysis. To run aggrescan on a mutant without FoldX"
-                                        " provide a mutant pdb file and run Aggrescan3D on it.",
-                                    traceback=False)
+                raise logger.AggrescanError("FoldX required for mutation analysis. To run aggrescan on a mutant without FoldX"
+                                            " provide a mutant pdb file and run Aggrescan3D on it.",
+                                            module_name=_name)
 
         if self.foldx:
             self.foldx_handler.minimize_energy(working_dir=self.tmp_dir)
@@ -193,7 +199,8 @@ class Job:
             if not found:
                 logger.warning(module_name=_name, msg="Could not find the requested mutation: %s" % json.dumps(row))
         if len(to_mutate) == 0:
-            logger.exit_program(module_name=_name, msg="Mutations table provided but parsing failed", traceback=False)
+            raise logger.AggrescanError("Mutations table provided but parsing failed",
+                                        module_name=_name)
         mutation = ",".join(to_mutate).strip() + ";"
         logger.debug(module_name=_name, msg="Mutation list: %s" % mutation)
         return mutation

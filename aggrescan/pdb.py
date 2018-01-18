@@ -43,8 +43,8 @@ class Pdb:
         self.allnumber = 0
 
         if args and len(args) == 1:
-            if args[0] is None: logger.exit_program(module_name=_name,
-                                                    msg="No pdb code/file provided. Quitting.")
+            if args[0] is None: raise logger.AggrescanError("No pdb code/file provided. Quitting.",
+                                                            module_name=_name)
             if os.path.isfile(args[0]):
                 self.file_name = args[0]
             else:
@@ -65,10 +65,10 @@ class Pdb:
                 try:
                     self.handler = open(self.file_name)
                     self.data = self.handler.readlines()
-                    logger.debug(module_name=_name, msg="Reading %s" % os.path.abspath(self.file_name))
+                    logger.debug(module_module_name=_name, msg="Reading %s" % os.path.abspath(self.file_name))
                 except IOError:
-                    logger.exit_program(module_name=_name,
-                                        msg='Couldnt open specified filename %s. Quitting.' % os.path.abspath(self.file_name))
+                    raise logger.AggrescanError("Couldnt open specified filename %s. Quitting.' % os.path.abspath(self.file_name)",
+                                                module_name=_name)
         elif self.pdb_code:
             self.handler = self.download_pdb()
             self.data = self.handler.readlines()
@@ -252,26 +252,28 @@ class Pdb:
         if os.path.isfile(self.loc):
             return self.loc
         else:
-            logger.exit_program(module_name=_name,msg="Location for pdb file requested at: %s. The file was not found." % self.loc)
-
+            raise logger.AggrescanError("Location for pdb file requested at: %s. The file was not found." % self.loc,
+                                        module_name=_name)
 
     def download_pdb(self):
         try:
             gz_string = urlopen('http://www.rcsb.org/pdb/files/' + self.pdb_code.lower() + '.pdb.gz').read()
         except HTTPError as e:
-            logger.exit_program(module_name=_name,
-                                msg="Could not download the pdb file. %s is not a valid pdb code/file. " % self.pdb_code,
-                                traceback=True,exc=e)
+            raise logger.AggrescanError("Could not download the pdb file. %s is not a valid pdb code/file. " % self.pdb_code,
+                                        module_name=_name)
+
         except URLError as e:
-            logger.exit_program(module_name=_name,
-                                msg="Could not download the pdb file. Can't connect to the PDB database - quitting",
-                                traceback=True,exc=e)
+            raise logger.AggrescanError("Could not download the pdb file. Can't connect to the PDB database - quitting",
+                                        module_name=_name)
         fileLike = StringIO(gz_string)
-        logger.debug(module_name=_name,msg="Successfully downloaded %s" % self.pdb_code.lower() + '.pdb.gz')
+        logger.debug(module_name=_name, msg="Successfully downloaded %s" % self.pdb_code.lower() + '.pdb.gz')
         return gzip.GzipFile(fileobj=fileLike,mode="rb")
 
     def validate(self):
         logger.debug(module_name=_name,msg='Validating pdb file: %s' % self.loc)
+        if self.chain != '' and not self.containsChain(self.chain):
+            raise logger.AggrescanError("Selected chain: %s not found in the pdb file. Quitting." % self.chain,
+                                        module_name=_name)
         seq = self.getSequence()
         seq = re.sub("<strong>\w+</strong>:", "", seq)
         seq = re.sub("<br>", "", seq)
@@ -280,15 +282,13 @@ class Pdb:
                        'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V',
                        'W', 'Y']
         if len(seq) < 4:
-            logger.exit_program(module_name=_name,
-                                msg="Sequence too short (perhaps something went wrong with pdb parsing).")
+            raise logger.AggrescanError("Sequence too short (perhaps something went wrong with pdb parsing).",
+                                        module_name=_name)
         for e in seq:
             if e not in allowed_seq:
-                logger.exit_program(module_name=_name,
-                                    msg="Not supported amino acid: %s found in pdb file. Quitting." % e)
-        if self.chain != '' and not self.containsChain(self.chain):
-            logger.exit_program(module_name=_name,
-                                msg="Selected chain: %s not found in the pdb file. Quitting." % self.chain)
+                raise logger.AggrescanError("Not supported amino acid: %s found in pdb file. Quitting." % e,
+                                             module_name=_name)
+
 
 
 if __name__ == '__main__':

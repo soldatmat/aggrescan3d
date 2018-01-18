@@ -47,14 +47,16 @@ _last_line_format = '%-22s%-75s %s\n'
 _line_break = 76
 _remote = False
 _prefix = color_prefix
-
+_work_dir = ""
 
 
 
 def setup(log_level=2, remote=False, work_dir = ''):
-    global _log_level,_color,_stream,_remote,_line_break,_prefix
+    global _log_level,_color,_stream,_remote,_line_break,_prefix, _work_dir
     global _line_format,_middle_line_format,_first_line_format,_last_line_format
+    _log_level = log_level
     _remote = remote
+    _work_dir = work_dir
     if _remote or not sys.stderr.isatty():
         _color = False
         _line_format = '%-12s %-10s%-75s %s\n'
@@ -63,7 +65,7 @@ def setup(log_level=2, remote=False, work_dir = ''):
         _last_line_format = '%-22s %-75s %s\n'
         _prefix = log_levels
     if _remote:
-        _log_path = os.path.join(work_dir,"CABSlog")
+        _log_path = os.path.join(work_dir,"Aggrescan.log")
         try:
             _stream = open(_log_path,'a+')
         except IOError:
@@ -73,9 +75,6 @@ def setup(log_level=2, remote=False, work_dir = ''):
             except OSError:
                 warning(module_name=_name,
                         msg="Could not open a log file at %s. Writing to standard error instead." % _log_path)
-                raise
-
-    _log_level = log_level
     info(_name, 'Verbosity set to: ' + str(log_level) + " - " + log_levels[log_level])
 
 def close_log():
@@ -84,7 +83,6 @@ def close_log():
 
 def log_files():
     """
-
     :return: True if verbosity is high enough to save extra output (LOG FILE level)
     """
     return _log_level >= 3
@@ -189,43 +187,57 @@ def exit_program(module_name=_name, msg="Shutting down", traceback=None, exc=Non
 
 
 class AggrescanError(Exception):
+
     def __init__(self, *args, **kwargs):
-        self.name = ""
+        self.module_name = ""
         self.err_file = ""
         self.log_if_remote = ""
-        if "name" in kwargs: self.name = kwargs["name"]
+        self.work_dir_error = ""
+        self.error_msg = ""
+        if "module_name" in kwargs: self.module_name = kwargs["module_name"]
         if "err_file" in kwargs: self.err_file = kwargs["err_file"]
-        self.logger_msg = self.name + " encountered an error"
+        if "work_dir_error" in kwargs: self.work_dir_error = True
+        self.logger_msg = self.module_name + " encountered an error"
+        if args:
+            self.error_msg = args[0]
         Exception.__init__(self, *args)
 
+    def generate_error_file(self):
+        global _work_dir
+        if not self.work_dir_error:
+            out_file = os.path.join(_work_dir, "Aggrescan.error")
+            file_header = "One of Aggrescan3D modules (%s) encountered an error. \n" % self.module_name
+            with open(out_file, 'a+') as f:
+                if self.err_file:
+                    f.write(file_header)
+                    with open(os.path.join(_work_dir, self.err_file), 'r') as err_file:
+                        f.write(err_file.read())
+                else:
+                    f.write(file_header)
+                    f.write(self.error_msg)
 
 class FoldXError(AggrescanError):
-    def __init__(self, *args):
+    def __init__(self, *args, **kwargs):
         _module_name = "FoldX"
-        if args:
-            AggrescanError.__init__(self, args[0], name=_module_name)
-        else:
-            AggrescanError.__init__(self)
+        AggrescanError.__init__(self, *args, module_name=_module_name, **kwargs)
+
 
 
 class CabsError(AggrescanError):
     def __init__(self, *args, **kwargs):
         _module_name = "CABS"
-        if args:
-            AggrescanError.__init__(self, args[0], name=_module_name, **kwargs)
-        else:
-            AggrescanError.__init__(self)
+        AggrescanError.__init__(self, *args, module_name=_module_name, **kwargs)
 
 
 class ASAError(AggrescanError):
     def __init__(self, program_name, filename):
         _module_name = "ASA"
         msg = "Aggrescan encountered an error while performing accessibility calculations with %s. " \
-                "See the details in %s" % (program_name, filename)
-        AggrescanError.__init__(self, msg, name=_module_name, err_file = filename)
+              "See the details in %s" % (program_name, filename)
+        AggrescanError.__init__(self, msg, module_name=_module_name, err_file=filename)
 
 
 class InputError(AggrescanError):
-    def __init__(self, *args):
+    def __init__(self, *args, **kwargs):
         _module_name = "OptParser"
-        AggrescanError.__init__(self, *args, name=_module_name)
+        AggrescanError.__init__(self, *args, module_name=_module_name)

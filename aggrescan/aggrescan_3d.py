@@ -68,9 +68,8 @@ class Protein:
                             msg="Failed to assign rsa to %s proper id is: %s " %
                                 (res_id, self.residues[res_number].id()) +
                             "(ChainID, residue's one letter code, residue's ID)")
-            logger.exit_program(module_name=_name,
-                                msg="Failed to parse freeSasa output. Qutting.",
-                                traceback=False)
+            raise logger.AggrescanError("Failed to parse freeSasa output. Qutting.",
+                                        module_name=_name)
 
     def calc_agg_fin(self):
         """Calculate the agg_dis_sum for every Residue in the Protein"""

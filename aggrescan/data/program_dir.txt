@@ -1,1 +1,1 @@
-/home/olek/agroscan/aggrescan3d/data
+/home/olek/tests/aggrescan3d/aggrescan/data
