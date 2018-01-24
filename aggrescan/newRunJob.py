@@ -103,63 +103,7 @@ class Job:
         self.cleanup()
 
 
-    def runMutation(self, mutate=""):
-        os.chdir(self.tmp_dir)
-        logger.to_file(filename="individual_list.txt", content=mutate)
 
-        foldInputM= re.sub("input","RepairPDB_input", self.fold_input)
-        foldInputM = re.sub("<RepairPDB>#;",
-                             "<Stability>#;\n<BuildModel>#,individual_list.txt;",
-                             foldInputM)
-
-        foldBuildModel = "buildModel.txt"
-        logger.to_file(filename=foldBuildModel, content=foldInputM)
-
-        fold_cmd = [join(self.fold_dir,"foldx"),"-runfile", self.foldConfigFile]
-        self._run_foldx(cmd=fold_cmd, msg="Preparing mutant structure by repairing the input pdb file", outfile="repairMutant.out")
-
-        fold_cmd = [join(self.fold_dir,"foldx"),"-runfile", foldBuildModel]
-        self._run_foldx(cmd=fold_cmd, msg="Building mutant model", outfile="buildMutant.out")
-
-        shutil.move("input.pdb",join(self.work_dir,"preMutation.pdb"))
-        shutil.move("RepairPDB_input.pdb","input.pdb")
-        try:
-            shutil.move("RepairPDB_input_1.pdb","input.pdb")
-        except IOError:
-            pass
-
-        with open("Dif_BuildModel_RepairPDB_input.fxout",'r') as enelog:
-            d = enelog.readlines()[-1]
-            d = d.split()[1] + " kcal/mol"
-            logger.to_file(filename=join(self.work_dir,"MutantEnergyDiff"),content=d)
-
-        try:
-            os.mkdir(join(self.work_dir,"foldxOutput"))
-        except OSError:
-            logger.log_file(module_name=_name,msg="Couldn't create foldxOutput folder (probably already exists)")
-
-        shutil.move("Stability_RepairPDB_input.fxout",join(self.work_dir,"foldxOutput/Stability_RepairPDB_input.fxout"))
-        shutil.move("Dif_BuildModel_RepairPDB_input.fxout",join(self.work_dir,"foldxOutput/Dif_BuildModel_RepairPDB_input.fxout"))
-
-    def minimize_energy(self):
-        os.chdir(self.tmp_dir)
-        fold_cmd = [join(self.fold_dir, "foldx"), "-runfile", self.foldConfigFile]
-        self._run_foldx(cmd=fold_cmd, msg="Starting FoldX energy minimalization", outfile="finalRepair.out")
-        try:
-            shutil.move("RepairPDB_input_1.pdb",join(self.work_dir, "folded.pdb"))
-        except IOError:
-            pass
-        shutil.move("RepairPDB_input.pdb", join(self.work_dir, "folded.pdb"))
-        shutil.move("RepairPDB_input.fxout", "foldxout.pdb")
-        return
-
-    def _run_foldx(self, cmd='', msg='', outfile=''):
-        '''Assumes its run in / called from the tmp directory'''
-        logger.info(module_name="FoldX", msg=msg)
-        logger.debug(module_name="FoldX", msg="Starting FoldX with %s" % " ".join(cmd))
-        out,err = Popen(cmd,stdout=PIPE, stderr=PIPE).communicate()
-        if err: logger.warning(module_name="FoldX", msg=err)
-        logger.to_file(filename=outfile, content=out, allow_err=False)
 
     def postProcessing(self, work_dir="", final=True, model_name="folded"):
         '''
@@ -210,6 +154,8 @@ class Job:
         os.chdir(self.tmp_dir)
         shutil.move(join(self.tmp_dir, "A3D.csv"), join(self.work_dir, "A3D.csv"))
         shutil.move(join(self.tmp_dir, "output.pdb"), join(self.work_dir, "output.pdb"))
+        if self.mutate:
+            shutil.move(join(self.tmp_dir, "MutantEnergyDiff"), join(self.work_dir, "MutantEnergyDiff"))
         shutil.move(join(self.work_dir, "original_input.pdb"), join(self.work_dir, "input.pdb"))
         extensions = [".svg", ".png"]
         for ext in extensions:

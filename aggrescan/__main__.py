@@ -11,6 +11,7 @@ def _cleanup(aggrescan_job_instance):
     """
     Done to prevent a situation where Job raises an error on initialization and there is nothing to delete
     Normally deletes or keeps the simulations temporary directory depending on verbosity settings
+    (Can't check for Exceptions in finally block, hence the function)
     """
     try:
         if logger.get_log_level() < 3:
@@ -46,6 +47,7 @@ def runProgram():
 
     except Exception as e:
         _cleanup(a)
+        logger.record_exception(trace_stack=_tr.format_exc())
         logger.critical(module_name=_name,
                         msg="Unhandled Exception caught: %s." % e.message)
         if logger.get_log_level() > 2:

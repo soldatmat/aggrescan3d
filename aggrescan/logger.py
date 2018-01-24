@@ -186,8 +186,22 @@ def exit_program(module_name=_name, msg="Shutting down", traceback=None, exc=Non
     sys.exit(1)
 
 
-class AggrescanError(Exception):
+def record_exception(trace_stack):
+    global _work_dir
+    with open(os.path.join(_work_dir, "Aggrescan.error"), 'w') as f:
+        file_header = "Aggrescan encountered an error and it wasn't one we were expecting. \n" \
+                      "Please see the the following Traceback, perhaps it will be helpfull in understanding what happened.\n" \
+                      "We would be grateful if you reported the incident to one of the authors so we can correct the error.\n"
+        f.write(file_header)
+        f.write(trace_stack)
 
+
+
+
+class AggrescanError(Exception):
+    """Generic class for Aggrescan Exceptions that should be handled or otherwise logged
+        The subclasses are meant to do most of the work, so this is obviously work in progress
+        and hopefully subclasses will do more in the future"""
     def __init__(self, *args, **kwargs):
         self.module_name = ""
         self.err_file = ""
