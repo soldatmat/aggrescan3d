@@ -143,7 +143,8 @@ class Job:
             if not found:
                 logger.warning(module_name=_name, msg="Could not find the requested mutation: %s" % json.dumps(row))
         if len(to_mutate) == 0:
-            raise logger.AggrescanError("Mutations table provided but parsing failed",
+            raise logger.AggrescanError("Mutations table provided but its parsing failed. Most likely all the provided mutations "
+                                        "were incorrect (refering to non existing residues, numbering errors, etc.)",
                                         module_name=_name)
         mutation = ",".join(to_mutate).strip() + ";"
         logger.debug(module_name=_name, msg="Mutation list: %s" % mutation)
