@@ -65,7 +65,7 @@ class Pdb:
                 try:
                     self.handler = open(self.file_name)
                     self.data = self.handler.readlines()
-                    logger.debug(module_module_name=_name, msg="Reading %s" % os.path.abspath(self.file_name))
+                    logger.debug(module_name=_name, msg="Reading %s" % os.path.abspath(self.file_name))
                 except IOError:
                     raise logger.AggrescanError("Couldnt open specified filename %s. Quitting.' % os.path.abspath(self.file_name)",
                                                 module_name=_name)
