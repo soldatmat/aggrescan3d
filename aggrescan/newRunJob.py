@@ -12,6 +12,7 @@ from analysis import aggregation_analysis as analyze
 from dynamic_module import run_cabs
 from foldx_module import FoldxWrap as fold
 from glob import glob
+from optparser import save_config_file
 
 __all__ = ["Job"]
 _name = "runJob"
@@ -41,7 +42,7 @@ class Job:
             if not isdir(self.work_dir):
                 raise logger.AggrescanError('Selected working directory: %s already exists and is not a directory. Quitting.' % self.work_dir,
                                             module_name=_name,
-                                            work_dir_error = True)
+                                            work_dir_error=True)
             if self.overwrite and isfile(join(self.work_dir, "output.pdb")):
                 raise logger.AggrescanError("The --overwrite options was seen. "
                                             "\nStopping the program to avoid overwriting files (workdir exists and contains output.pdb).",
@@ -55,14 +56,14 @@ class Job:
                 os.mkdir(self.work_dir)
             except OSError:
                 raise logger.AggrescanError("Could not create working directory at %s" % self.work_dir,
-                                            module_name= _name,
-                                            work_dir_error = True)
+                                            module_name=_name,
+                                            work_dir_error=True)
         try:
             os.mkdir(self.tmp_dir)
         except OSError:
             pass
 
-        self.save_config(config=config)
+        save_config_file(config=config, work_dir=self.work_dir)
 
 
     def runJob(self):
@@ -77,7 +78,7 @@ class Job:
         pdbObj.savePdbFile(path=join(self.tmp_dir, "input.pdb"))
         if self.mutate:
             if self.foldx:
-               mutation = self.findMutations(pdbObj=pdbObj)
+               mutation = self.findMutations(pdb_obj=pdbObj)
                self.foldx_handler.build_mutant(working_dir=self.tmp_dir, mutation_list=mutation)
             else:
                 raise logger.AggrescanError("FoldX required for mutation analysis. To run aggrescan on a mutant without FoldX"
@@ -106,8 +107,6 @@ class Job:
 
 
     def postProcessing(self, work_dir="", final=True, model_name="folded"):
-        '''
-        '''
         prepare_output(work_dir=work_dir, final=final, model_name=model_name)
         try:
             os.chdir(self.tmp_dir)
@@ -117,10 +116,10 @@ class Job:
             os.chdir(self.program_dir)
         except:
             logger.critical(module_name="sed",
-                                msg="sed failed, most likely output.pdb file was not generated due to a previous error")
+                            msg="sed failed, most likely output.pdb file was not generated due to a previous error")
 
-    def findMutations(self, pdbObj=None):
-        chain_numbering = pdbObj.getChainIdxResname()
+    def findMutations(self, pdb_obj=None):
+        chain_numbering = pdb_obj.getChainIdxResname()
         t = json.loads(chain_numbering)
         to_mutate = []
         for row in self.mutate:
@@ -163,19 +162,8 @@ class Job:
             for f in glob("*%s" % ext):
                 shutil.move(f, join(self.work_dir, f))
 
-
-    def save_config(self,config):
-        tmp = ""
-        for argName,argValue in config.items():
-            if type(argValue) == list:
-                for mutation in argValue:
-                    tmp += json.dumps(mutation)+"\n" #assuming its a mutation entry, which should be dumps'able
-            elif argValue:
-                tmp +="%s : %s\n" % (argName, argValue)
-        logger.to_file(filename=join(self.work_dir, "config.ini"), content=tmp)
-
     def createMovie(self):
-        '''First uses paintit.py to create movie frame png, then run avconv to create a movie'''
+        """First uses paintit.py to create movie frame png, then run avconv to create a movie"""
         os.chdir(self.tmp_dir)
         pymCmd = "pymol -qc %s -- s input.pdb input_output ." % join(self.program_dir, "paintit.py")
         logger.debug(module_name="pyMol", msg="Pymol ran with: %s" % pymCmd)
@@ -193,19 +181,19 @@ class Job:
 
         self.movie = self.movie.strip()
         if self.movie == "mp4":
-            avCmd = 'avconv  -r 8 -i mov%05d.png  -vcodec libx264 -pix_fmt yuv420p -profile:v baseline -preset slower -crf 18 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.mp4'
+            av_cmd = 'avconv  -r 8 -i mov%05d.png  -vcodec libx264 -pix_fmt yuv420p -profile:v baseline -preset slower -crf 18 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.mp4'
             logger.info(module_name="Movie",msg="Creting movie with %s format" % self.movie)
         elif self.movie == "webm":
-            avCmd = 'avconv  -r 8 -i mov%05d.png -c:v libvpx -c:a libvorbis -pix_fmt yuv420p -b:v 2M -crf 5 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.webm'
+            av_cmd = 'avconv  -r 8 -i mov%05d.png -c:v libvpx -c:a libvorbis -pix_fmt yuv420p -b:v 2M -crf 5 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.webm'
             logger.info(module_name="Movie",msg="Creting movie with %s format" % self.movie)
         else:
             logger.warning(module_name="Movie",msg="Wrong movie format specified: %s Using webm instead." % self.movie)
-            avCmd = 'avconv  -r 8 -i mov%05d.png -c:v libvpx -c:a libvorbis -pix_fmt yuv420p -b:v 2M -crf 5 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.webm'
+            av_cmd = 'avconv  -r 8 -i mov%05d.png -c:v libvpx -c:a libvorbis -pix_fmt yuv420p -b:v 2M -crf 5 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.webm'
             self.movie = "webm"
 
         try:
-            logger.debug(module_name="Avconv", msg="Avconv ran with: %s" % avCmd)
-            out,err = Popen(avCmd,stdout=PIPE, stderr=PIPE, shell=True).communicate()
+            logger.debug(module_name="Avconv", msg="Avconv ran with: %s" % av_cmd)
+            out, err = Popen(av_cmd,stdout=PIPE, stderr=PIPE, shell=True).communicate()
             if err:
                 logger.debug(module_name="Avconv",
                                     msg="Avconv output: %s" % err.strip("\n"))

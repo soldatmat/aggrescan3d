@@ -1,4 +1,4 @@
-'''Module that handles argument parsing and stores default program options'''
+"""Module that handles argument parsing and stores default program options"""
 import argparse
 from os import getcwd
 from os.path import abspath, join
@@ -11,25 +11,26 @@ from pkg_resources import resource_filename
 _name = "AggParser"
 
 _shorts = {
-    'p' : 'protein',
-    'm' : 'mutate',
-    'd' : 'dynamic',
+    'p': 'protein',
+    'm': 'mutate',
+    'd': 'dynamic',
     'dist': 'distance',
-    'w' : 'work_dir',
+    'w': 'work_dir',
     'ow': 'overwrite',
-    'v' : 'verbose',
+    'v': 'verbose',
     'ch': 'chain',
-    'f' : 'foldx',
-    'mov' : 'movie',
-    'n' : 'naccess',
-    'o' : 'output',
-    'r' : 'remote',
-    'cabs' : "cabs_dir",
-    'cabs_config' : 'cabs_config'
+    'f': 'foldx',
+    'mov': 'movie',
+    'n': 'naccess',
+    'o': 'output',
+    'r': 'remote',
+    'cabs': "cabs_dir",
+    'cabs_config': 'cabs_config',
+    'n_models': 'n_models'
 }
 
-class ExtendAction(argparse.Action):
 
+class ExtendAction(argparse.Action):
     def __call__(self, parser, namespace, values, option_string=None):
         items = getattr(namespace, self.dest) or []
         items.extend(values)
@@ -37,7 +38,7 @@ class ExtendAction(argparse.Action):
 
 
 def parse(options):
-    parser= argparse.ArgumentParser(
+    parser = argparse.ArgumentParser(
         description ='Aggrescan 3D standalone application. Please read and run configReadme.ini to test if the program works.')
     parser.register('action', 'extend', ExtendAction)
 
@@ -141,7 +142,7 @@ def parse(options):
                         metavar='',
                         type=str,
                         help="""The program will attempt to run foldX on the provided pdb file or code 
-				               using the path provided in this option.""")
+                                using the path provided in this option.""")
 
     parser.add_argument('-v',
                         '--verbose',
@@ -158,16 +159,14 @@ def parse(options):
                         default='',
                         type=str,
                         help="""Currently not implemented""")
-
     parser.add_argument('-mov',
                         '--movie',
                         metavar='',
                         default='',
                         type=str,
                         help="""Create a short movie of the result protein. Available formats: mp4, webm
-				                Usage: -m mp4
-				                Please note pymol and avconv are used and need to be installed for this option to work""")
-
+                                Usage: -m mp4
+                                Please note pymol and avconv are used and need to be installed for this option to work""")
     parser.add_argument('-n',
                         '--naccess',
                         default=False,
@@ -175,15 +174,15 @@ def parse(options):
                         help="""Probably temporary - run the simulation with naccess instead of freeSasa""")
 
     read = parser.parse_args(options)
-    data,mut = [],[]
+    data, mut = [], []
     if read.config_file:
-        data,mut = parseConfigFile(read.config_file)
+        data, mut = parse_config_file(read.config_file)
 
     data.extend(options)
     read = parser.parse_args(data)
 
-    magic = resource_filename('aggrescan','data/program_dir.txt')
-    with open(magic,'r') as f:
+    magic = resource_filename('aggrescan', 'data/program_dir.txt')
+    with open(magic, 'r') as f:
         program_dir = f.read().strip()
 
     cabs_config, foldx = '', ''
@@ -192,58 +191,58 @@ def parse(options):
     if read.foldx:
         foldx = abspath(read.foldx)
     work_dir = abspath(read.work_dir)
-    tmp_dir = join(work_dir,"tmp")
+    tmp_dir = join(work_dir, "tmp")
     new_mut = _parse_mut(read.mutate)
     if new_mut:
         mut.extend(new_mut)
     options = {
-        'protein' : read.protein,
-        'dynamic' : read.dynamic,
-        'mutate'  : mut,
+        'protein': read.protein,
+        'dynamic': read.dynamic,
+        'mutate': mut,
         'distance': read.distance,
         'work_dir': work_dir,
         'overwrite': read.overwrite,
-        'verbose' : read.verbose,
-        'chain'   : read.chain,
-        'movie'   : read.movie,
-        'naccess' : read.naccess,
-        'program_dir' : program_dir,
-	    "foldx" : foldx,
-        'remote' : read.remote,
-        "cabs_dir" : read.cabs_dir,
-        "cabs_config" : cabs_config,
-        "n_models" : read.n_models,
-        "tmp_dir" : tmp_dir
+        'verbose': read.verbose,
+        'chain': read.chain,
+        'movie': read.movie,
+        'naccess': read.naccess,
+        'program_dir': program_dir,
+        "foldx": foldx,
+        'remote': read.remote,
+        "cabs_dir": read.cabs_dir,
+        "cabs_config": cabs_config,
+        "n_models": read.n_models,
+        "tmp_dir": tmp_dir
     }
-
     return options
 
-def parseConfigFile(filename):
+
+def parse_config_file(filename):
     parsed = []
-    OPTIONRE = re.compile(
+    option_pattern = re.compile(
         r'(?P<option>[^:=]*)'
         r'[:=]'
         r'(?P<value>.*)$'
     )
-    MUTRE = re.compile(r'\{+.+\}+')
+    mutation_pattern = re.compile(r'{+.+\}+')
     path = abspath(filename)
-    logger.debug(module_name=_name,msg="Parsing data from: %s" % path)
-    toMutate = []
+    logger.debug(module_name=_name, msg="Parsing data from: %s" % path)
+    to_mutate = []
     try:
         with open(path, 'r') as f:
             for line in f:
                 if line == '' or line[0] in ';#\n':
                     continue
-                elif MUTRE.search(line):
+                elif mutation_pattern.search(line):
                     try:
-                        mutation = MUTRE.findall(line)[0]
+                        mutation = mutation_pattern.findall(line)[0]
                         mutation = re.sub("\'","\"",mutation)
-                        toMutate.append(json.loads(mutation))
+                        to_mutate.append(json.loads(mutation))
                     except Exception as e:
-                        logger.critical(module_name=_name,msg="Error while loading the mutation table in line:\n %s" % line.strip("\n"))
+                        logger.critical(module_name=_name, msg="Error while loading the mutation table in line:\n %s" % line.strip("\n"))
                         raise logger.InputError("Failed to properly load config file. Quitting.")
                 else:
-                    match = OPTIONRE.match(line)
+                    match = option_pattern.match(line)
                     if match:
                         option, value = match.groups()
                         option = option.strip()
@@ -261,7 +260,7 @@ def parseConfigFile(filename):
                                 parsed.append("-"+option)
 
                         else:
-                            logger.warning(module_name=_name,msg="option: %s seen in config file not recognized" % option)
+                            logger.warning(module_name=_name, msg="option: %s seen in config file not recognized" % option)
                     elif line.strip() in _shorts.values():
                         parsed.append("--"+line.strip())
                     elif line.strip() in _shorts.keys():
@@ -272,7 +271,18 @@ def parseConfigFile(filename):
     except IOError:
         raise logger.InputError("Could not load the file %s" % path)
 
-    return parsed, toMutate
+    return parsed, to_mutate
+
+
+def save_config_file(config, work_dir):
+    tmp = ""
+    for argName, argValue in config.items():
+        if type(argValue) == list:
+            for mutation in argValue:
+                tmp += json.dumps(mutation) + "\n"  # assuming its a mutation entry, which should be dumps'able
+        elif argValue and (argName in _shorts.keys() or argName in _shorts.values()):
+            tmp += "%s : %s\n" % (argName, argValue)
+    logger.to_file(filename=join(work_dir, "config.ini"), content=tmp)
 
 
 def _parse_mut(mutation_list):
@@ -284,10 +294,10 @@ def _parse_mut(mutation_list):
     for mutation in mutation_list:
         try:
             parsed = p.match(mutation).groups()
-            out_list.append({'oldres' : parsed[0],
-                             'newres' : parsed[1],
+            out_list.append({'oldres': parsed[0],
+                             'newres': parsed[1],
                              'idx': parsed[2],
-                             'chain' : parsed[3]
+                             'chain': parsed[3]
                              })
         except AttributeError:
             raise logger.InputError(

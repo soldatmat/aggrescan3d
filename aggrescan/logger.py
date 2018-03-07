@@ -1,11 +1,6 @@
 import os
 import sys
-from threading import Thread
-from threading import Event
-from subprocess import check_output
-from sys import stderr
-from os.path import exists
-from time import time, strftime, gmtime, sleep
+from time import time, strftime, gmtime
 import textwrap
 
 _name = "Logger"
@@ -50,7 +45,6 @@ _prefix = color_prefix
 _work_dir = ""
 
 
-
 def setup(log_level=2, remote=False, work_dir = ''):
     global _log_level,_color,_stream,_remote,_line_break,_prefix, _work_dir
     global _line_format,_middle_line_format,_first_line_format,_last_line_format
@@ -77,9 +71,11 @@ def setup(log_level=2, remote=False, work_dir = ''):
                         msg="Could not open a log file at %s. Writing to standard error instead." % _log_path)
     info(_name, 'Verbosity set to: ' + str(log_level) + " - " + log_levels[log_level])
 
+
 def close_log():
     if _stream is not sys.stderr:
         _stream.close()
+
 
 def log_files():
     """
@@ -87,8 +83,10 @@ def log_files():
     """
     return _log_level >= 3
 
+
 def get_log_level():
     return _log_level
+
 
 def coloring(color_name="light_blue", msg=""):
     if _color:
@@ -196,8 +194,6 @@ def record_exception(trace_stack):
         f.write(trace_stack)
 
 
-
-
 class AggrescanError(Exception):
     """Generic class for Aggrescan Exceptions that should be handled or otherwise logged
         The subclasses are meant to do most of the work, so this is obviously work in progress
@@ -230,11 +226,11 @@ class AggrescanError(Exception):
                     f.write(file_header)
                     f.write(self.error_msg)
 
+
 class FoldXError(AggrescanError):
     def __init__(self, *args, **kwargs):
         _module_name = "FoldX"
         AggrescanError.__init__(self, *args, module_name=_module_name, **kwargs)
-
 
 
 class CabsError(AggrescanError):
@@ -252,6 +248,6 @@ class ASAError(AggrescanError):
 
 
 class InputError(AggrescanError):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args):
         _module_name = "OptParser"
         AggrescanError.__init__(self, *args, module_name=_module_name)

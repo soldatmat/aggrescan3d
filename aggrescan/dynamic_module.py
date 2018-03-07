@@ -85,14 +85,14 @@ def run_cabs(config, pdb_input="input.pdb"):
 
 def superimpose(first_model, second_model, program_dir):
     try:
-        pymol_cmd = ["paymol", "-cq", join(program_dir, "superimpose.pml"), "--", first_model, second_model]
+        pymol_cmd = ["pymol", "-cq", join(program_dir, "superimpose.pml"), "--", first_model, second_model]
         out, err = Popen(pymol_cmd, stdout=PIPE, stderr=PIPE).communicate()
         if err:
             logger.warning(module_name="Pymol",
                            msg="Pymol reports an error: %s" % err)
         shutil.move("superimposed.png", "CABSflex_supe.png")
     except OSError:
-        logger.info(module_name=_name,
+        logger.warning(module_name=_name,
                     msg="Pymol failed to launch (most likely not present on the system)."
                         "Couldn't create a superimposed picture of CABS input and output ")
     except (shutil.Error, IOError):
