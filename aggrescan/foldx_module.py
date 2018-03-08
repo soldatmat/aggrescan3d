@@ -45,20 +45,20 @@ class FoldxWrap:
             except IOError:
                 pass
             shutil.move("RepairPDB_input.pdb", "folded.pdb")
-            self._cleanup(working_dir=working_dir)
+            self._cleanup()
 
     def build_mutant(self, working_dir="", mutation_list=""):
         os.chdir(working_dir)
-        logger.to_file(filename="individual_list.txt",content=mutation_list)
+        logger.to_file(filename="individual_list.txt", content=mutation_list)
         self.minimize_energy(working_dir=working_dir, cleanup=False)
-        _cmd = [join(self.bin_dir,"foldx"),"-runfile", self.mut_fold_config]
+        _cmd = [join(self.bin_dir, "foldx"), "-runfile", self.mut_fold_config]
         self._run_foldx(cmd=_cmd, msg="Building mutant model", outfile="buildMutant.out")
         shutil.move("RepairPDB_input.pdb", "input.pdb")
         try:
             shutil.move("RepairPDB_input_1.pdb", "input.pdb")
         except IOError:
             pass
-        self._cleanup(working_dir=working_dir, mut=True)
+        self._cleanup(mut=True)
 
     @staticmethod
     def _run_foldx(cmd, msg='', outfile=''):
@@ -66,30 +66,32 @@ class FoldxWrap:
         logger.info(module_name="FoldX", msg=msg)
         logger.debug(module_name="FoldX", msg="Starting FoldX with %s" % " ".join(cmd))
         out, err = Popen(cmd, stdout=PIPE, stderr=PIPE).communicate()
-        if err: logger.warning(module_name="FoldX", msg=err)
+        if err:
+            logger.warning(module_name="FoldX", msg=err)
         logger.to_file(filename=outfile, content=out, allow_err=False)
 
-#TODO proper cleanup handling this is a mess + is this even necessary?
-    def _cleanup(self, working_dir, mut=False):
+# TODO proper cleanup handling this is a mess + is this even necessary?
+    def _cleanup(self, mut=False):
         """Remove symlinks and unnecessary files from a directory after a run"""
         os.unlink("rotabase.txt")
         os.unlink("repairPDB.txt")
         os.remove("finalRepair.out")
         os.remove("foldxout.pdb")
         if mut:
-            with open("Dif_BuildModel_RepairPDB_input.fxout",'r') as enelog:
+            with open("Dif_BuildModel_RepairPDB_input.fxout", 'r') as enelog:
                 d = enelog.readlines()[-1]
                 d = d.split()[1] + " kcal/mol"
-                logger.to_file(filename=join(self.agg_work_dir,"MutantEnergyDiff"),content=d)
+                logger.to_file(filename=join(self.agg_work_dir, "MutantEnergyDiff"), content=d)
 
             try:
-                os.mkdir(join(self.agg_work_dir,"foldxOutput"))
+                os.mkdir(join(self.agg_work_dir, "foldxOutput"))
             except OSError:
-                logger.log_file(module_name=_name,msg="Couldn't create foldxOutput folder (probably already exists)")
+                logger.log_file(module_name=_name, msg="Couldn't create foldxOutput folder (probably already exists)")
             os.remove("individual_list.txt")
-            shutil.move("Stability_RepairPDB_input.fxout",join(self.agg_work_dir,"foldxOutput/Stability_RepairPDB_input.fxout"))
-            shutil.move("Dif_BuildModel_RepairPDB_input.fxout",join(self.agg_work_dir,"foldxOutput/Dif_BuildModel_RepairPDB_input.fxout"))
-
+            shutil.move("Stability_RepairPDB_input.fxout",
+                        join(self.agg_work_dir, "foldxOutput/Stability_RepairPDB_input.fxout"))
+            shutil.move("Dif_BuildModel_RepairPDB_input.fxout",
+                        join(self.agg_work_dir, "foldxOutput/Dif_BuildModel_RepairPDB_input.fxout"))
 
     def _check_files(self):
         if not isfile(join(self.bin_dir,"rotabase.txt")) or not isfile(join(self.bin_dir,"foldx")):
@@ -169,6 +171,3 @@ class FoldxWrap:
             raise logger.FoldXError("FoldX mutation requires %s file to be present." % self.mut_fold_config +
                                     "If default settings are used it should be in data folder inside aggrescan directory." +
                                     "Attempted to re-write the file %s to %s but failed" % (self.mut_fold_config, self.script_dir))
-
-
-

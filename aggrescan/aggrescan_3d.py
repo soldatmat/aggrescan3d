@@ -63,7 +63,7 @@ class Protein:
             self.residues[res_number].set_rsa(rsa)
         else:
             logger.critical(module_name=_name,
-                            msg="Error while parsing freeSasa output. Probably openSasa failed quietly.")
+                            msg="Error while parsing freeSasa output. Probably freeSasa failed quietly.")
             logger.critical(module_name=_name,
                             msg="Failed to assign rsa to %s proper id is: %s " %
                                 (res_id, self.residues[res_number].id()) +

@@ -111,10 +111,8 @@ def _prepare_command(pdb_input="input.pdb", cabs_dir=".", cabs_config='', n_mode
     if cabs_config:
         cabs_cmd.extend(["-c", cabs_config])
     else:
-        cabs_cmd.extend(["--mc-steps", "2", "--mc-cycles", "2",
-                         "--mc-annealing", "2", "--replicas", "12", "--remote",
-                         "--image-file-format", "png", "-v", "4"])
-    cabs_cmd.extend(["--input", pdb_input, "--clustering-medoids", str(n_models), "--aa-rebuild", "--remote"])
+        cabs_cmd.extend(["--image-file-format", "png", "-v", "4"])
+    cabs_cmd.extend(["--input", pdb_input, "--clustering-medoids", str(n_models), "--aa-rebuild", "--log"])
     return cabs_cmd
 
 

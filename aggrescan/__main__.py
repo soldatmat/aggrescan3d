@@ -22,7 +22,8 @@ def _cleanup(aggrescan_job_instance):
     except AttributeError:
         pass
 
-def runProgram():
+
+def run_program():
     try:
         a = "dummy"  # to avoid cleanup on empty instances
         options = opt.parse(options=sys.argv[1:])
@@ -31,7 +32,6 @@ def runProgram():
         a.runJob()
         _cleanup(a)
         logger.info(module_name="Main", msg="Simulation completed successfully.")
-
 
     except KeyboardInterrupt:
         _cleanup(a)

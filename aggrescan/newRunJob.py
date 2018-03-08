@@ -34,11 +34,11 @@ Whole thing is a mess mostly due to how foldx works
 
 class Job:
     def __init__(self, config):
-        for argName,argValue in config.items():
-            setattr(self,argName, argValue)
+        for argName, argValue in config.items():
+            setattr(self, argName, argValue)
             logger.debug(module_name=_name, msg="Setting %s to %s" % (argName, argValue))
         self.config = config
-        if exists(self.work_dir): # TODO przeniesc handling gowna z folderami do loggera zeby elegancko zamknal morde
+        if exists(self.work_dir): # TODO move directory handling to the logger
             if not isdir(self.work_dir):
                 raise logger.AggrescanError('Selected working directory: %s already exists and is not a directory. Quitting.' % self.work_dir,
                                             module_name=_name,
@@ -78,8 +78,8 @@ class Job:
         pdbObj.savePdbFile(path=join(self.tmp_dir, "input.pdb"))
         if self.mutate:
             if self.foldx:
-               mutation = self.findMutations(pdb_obj=pdbObj)
-               self.foldx_handler.build_mutant(working_dir=self.tmp_dir, mutation_list=mutation)
+                mutation = self.findMutations(pdb_obj=pdbObj)
+                self.foldx_handler.build_mutant(working_dir=self.tmp_dir, mutation_list=mutation)
             else:
                 raise logger.AggrescanError("FoldX required for mutation analysis. To run aggrescan on a mutant without FoldX"
                                             " provide a mutant pdb file and run Aggrescan3D on it.",
@@ -100,19 +100,17 @@ class Job:
         analyze(config=self.config, target="folded.pdb", working_dir=self.tmp_dir, agg_work_dir=self.work_dir)
         if self.movie:
             self.createMovie()
-        self.postProcessing(work_dir=self.tmp_dir, final=True, model_name="folded")
+        self.post_processing(work_dir=self.tmp_dir, final=True, model_name="folded")
         self.cleanup()
 
-
-
-
-    def postProcessing(self, work_dir="", final=True, model_name="folded"):
+    def post_processing(self, work_dir="", final=True, model_name="folded"):
         prepare_output(work_dir=work_dir, final=final, model_name=model_name)
         try:
             os.chdir(self.tmp_dir)
-            sedCmd = ["sed -i \'/^TER /d\' output.pdb"] #remove lines starting with TER
-            out,err = Popen(sedCmd,stdout=PIPE,stderr=PIPE,shell=True).communicate()
-            if err: logger.warning(module_name="sed",msg="sed reports an error while processing output.pdb: %s" % err)
+            sed_cmd = ["sed -i \'/^TER /d\' output.pdb"] #remove lines starting with TER
+            out, err = Popen(sed_cmd,stdout=PIPE, stderr=PIPE, shell=True).communicate()
+            if err:
+                logger.warning(module_name="sed", msg="sed reports an error while processing output.pdb: %s" % err)
             os.chdir(self.program_dir)
         except:
             logger.critical(module_name="sed",
@@ -143,7 +141,7 @@ class Job:
                 logger.warning(module_name=_name, msg="Could not find the requested mutation: %s" % json.dumps(row))
         if len(to_mutate) == 0:
             raise logger.AggrescanError("Mutations table provided but its parsing failed. Most likely all the provided mutations "
-                                        "were incorrect (refering to non existing residues, numbering errors, etc.)",
+                                        "were incorrect (referring to non existing residues, numbering errors, etc.)",
                                         module_name=_name)
         mutation = ",".join(to_mutate).strip() + ";"
         logger.debug(module_name=_name, msg="Mutation list: %s" % mutation)

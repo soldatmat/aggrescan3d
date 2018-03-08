@@ -236,10 +236,11 @@ def parse_config_file(filename):
                 elif mutation_pattern.search(line):
                     try:
                         mutation = mutation_pattern.findall(line)[0]
-                        mutation = re.sub("\'","\"",mutation)
+                        mutation = re.sub("\'", "\"", mutation)
                         to_mutate.append(json.loads(mutation))
-                    except Exception as e:
-                        logger.critical(module_name=_name, msg="Error while loading the mutation table in line:\n %s" % line.strip("\n"))
+                    except Exception:
+                        logger.critical(module_name=_name,
+                                        msg="Error while loading the mutation table in line:\n %s" % line.strip("\n"))
                         raise logger.InputError("Failed to properly load config file. Quitting.")
                 else:
                     match = option_pattern.match(line)
@@ -260,7 +261,8 @@ def parse_config_file(filename):
                                 parsed.append("-"+option)
 
                         else:
-                            logger.warning(module_name=_name, msg="option: %s seen in config file not recognized" % option)
+                            logger.warning(module_name=_name,
+                                           msg="option: %s seen in config file not recognized" % option)
                     elif line.strip() in _shorts.values():
                         parsed.append("--"+line.strip())
                     elif line.strip() in _shorts.keys():
@@ -286,10 +288,10 @@ def save_config_file(config, work_dir):
 
 
 def _parse_mut(mutation_list):
-    p = re.compile('(?P<oldres>[A-Z]{1})'
-                   '(?P<newres>[A-Z]{1})'
+    p = re.compile('(?P<oldres>[A-Z])'
+                   '(?P<newres>[A-Z])'
                    '(?P<id>[0-9]+)'
-                   '(?P<chain>[A-Z]{1})')
+                   '(?P<chain>[A-Z])')
     out_list = []
     for mutation in mutation_list:
         try:

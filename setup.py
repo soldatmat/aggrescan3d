@@ -24,7 +24,7 @@ setup(
     description='Aggrescan3D standalone application',
     entry_points={
         'console_scripts': [
-            'aggrescan = aggrescan.__main__:runProgram'
+            'aggrescan = aggrescan.__main__:run_program'
         ]
     },
     package_data={'aggrescan': ['data/program_dir.txt']}

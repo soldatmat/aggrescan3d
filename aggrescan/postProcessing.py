@@ -9,10 +9,10 @@ import json
 _name = "postProc"
 
 def params():
-    '''
+    """
     Sets some global parameters for the plots
     :return: None
-    '''
+    """
     plt.rcParams['axes.facecolor'] = 'f5f5f5'
     plt.rcParams['axes.edgecolor'] = '0.45'
     plt.rcParams['axes.axisbelow'] = True
@@ -68,7 +68,8 @@ def get_scores(out_file):
         stats[chain] = {"min_value": min3d, "max_value": max3d, "total_value": sum3d, "avg_value": avg3d}
     return dat, stats
 
-def make_plots(data=None, work_dir="",get_figure=False):
+
+def make_plots(data=None, work_dir="", get_figure=False):
     '''
     Creates png and svg plots of Aggrescan3D scores for a single chain
     :param data: dictionary - {chainID:[residue ID, agg3d score, residue label]}
@@ -84,7 +85,6 @@ def make_plots(data=None, work_dir="",get_figure=False):
 
             params()
             fig = plt.figure(figsize=(10, 6.6))
-            ax = fig.add_subplot(1, 1, 1)
             x = np.array([l[0] for l in dat])
             y = np.array([l[1] for l in dat])
             l = np.array([l[2] for l in dat])
@@ -102,7 +102,7 @@ def make_plots(data=None, work_dir="",get_figure=False):
                 if float(y) > 0.0:
                     plt.annotate(l, xy=(x, y), xytext=(1, 1), alpha=0.5, fontsize='small', gid="label_" + str(x),
                                  textcoords='offset points')
-            logger.log_file(module_name=_name,msg="Saving plots as %s.png and %s.svg" % (chain,chain))
+            logger.log_file(module_name=_name,msg="Saving plots as %s.png and %s.svg" % (chain, chain))
             plt.savefig(os.path.join(work_dir, "%s.png" % chain), format="png")
             plt.savefig(os.path.join(work_dir, "%s.svg" % chain), format="svg")
             if get_figure: return fig
@@ -113,24 +113,25 @@ def append_scores(a3d="", in_pdb="", out_pdb="", work_dir=""):
     Replaces the last field in pdb file with Aggrescan3D score
     :param a3d: filepath to a csv aggrescan-formatted file with scores
     :param in_pdb: filepath to a input pdb file
+    :param out_pdb: fielapth to which the output will be written
     :param work_dir: Output directory
     :return: None
     """
-    rec = re.compile(r"^(.*),(.*),(.*),(.*),(.*)$",re.M)
+    rec = re.compile(r"^(.*),(.*),(.*),(.*),(.*)$", re.M)
     amino_a_dict ={'A': 'ALA', 'R': 'ARG','N': 'ASN','D': 'ASP','C': 'CYS','E': 'GLU',
             'Q': 'GLN','G': 'GLY','H': 'HIS','I': 'ILE','L': 'LEU','K': 'LYS',
             'M': 'MET','F': 'PHE','P': 'PRO','S': 'SER','T':'THR','W': 'TRP',
             'Y': 'TYR', 'V': 'VAL','X': 'UNK'}
 
-    with open(a3d,"r") as agg_out_fh, open(in_pdb, "r") as p:
-       block = p.read()
-       d = rec.findall(agg_out_fh.read().replace("\r",""))[1:]
-       for r in d:
-           amino_acid = amino_a_dict[r[3]]
-           agg_score = "%6.2f" %(float(r[4]))
-           res_details = "%3s %1s%4s" % (amino_acid,r[1],r[2]) # 3 letter code, chain ID, res ID
-           block =  re.sub(r'(?<=^ATOM.{13}'+res_details+'.{34})(.*)$', agg_score, block, flags=re.M)
-       logger.to_file(filename=os.path.join(work_dir,out_pdb),content=block)
+    with open(a3d, "r") as agg_out_fh, open(in_pdb, "r") as p:
+        block = p.read()
+        d = rec.findall(agg_out_fh.read().replace("\r", ""))[1:]
+        for r in d:
+            amino_acid = amino_a_dict[r[3]]
+            agg_score = "%6.2f" % (float(r[4]))
+            res_details = "%3s %1s%4s" % (amino_acid, r[1], r[2])  # 3 letter code, chain ID, res ID
+            block = re.sub(r'(?<=^ATOM.{13}'+res_details+'.{34})(.*)$', agg_score, block, flags=re.M)
+        logger.to_file(filename=os.path.join(work_dir, out_pdb), content=block)
 
 def save_stas(data="", work_dir="", output="statistics"):
     """

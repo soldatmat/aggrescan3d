@@ -45,9 +45,9 @@ _prefix = color_prefix
 _work_dir = ""
 
 
-def setup(log_level=2, remote=False, work_dir = ''):
-    global _log_level,_color,_stream,_remote,_line_break,_prefix, _work_dir
-    global _line_format,_middle_line_format,_first_line_format,_last_line_format
+def setup(log_level=2, remote=False, work_dir=''):
+    global _log_level, _color, _stream, _remote, _line_break, _prefix, _work_dir
+    global _line_format, _middle_line_format, _first_line_format, _last_line_format
     _log_level = log_level
     _remote = remote
     _work_dir = work_dir
@@ -59,9 +59,9 @@ def setup(log_level=2, remote=False, work_dir = ''):
         _last_line_format = '%-22s %-75s %s\n'
         _prefix = log_levels
     if _remote:
-        _log_path = os.path.join(work_dir,"Aggrescan.log")
+        _log_path = os.path.join(work_dir, "Aggrescan.log")
         try:
-            _stream = open(_log_path,'a+')
+            _stream = open(_log_path, 'a+')
         except IOError:
             try:
                 os.makedirs(work_dir)
@@ -95,7 +95,8 @@ def coloring(color_name="light_blue", msg=""):
 
 
 def log(module_name="MISC", msg="Processing ", l_level=2, out=None):
-    if out is None: out = _stream
+    if out is None:
+        out = _stream
     if l_level <= _log_level:
         t = gmtime(time() - _init_time)
         if len(msg) < _line_break:
@@ -204,9 +205,12 @@ class AggrescanError(Exception):
         self.log_if_remote = ""
         self.work_dir_error = ""
         self.error_msg = ""
-        if "module_name" in kwargs: self.module_name = kwargs["module_name"]
-        if "err_file" in kwargs: self.err_file = kwargs["err_file"]
-        if "work_dir_error" in kwargs: self.work_dir_error = True
+        if "module_name" in kwargs:
+            self.module_name = kwargs["module_name"]
+        if "err_file" in kwargs:
+            self.err_file = kwargs["err_file"]
+        if "work_dir_error" in kwargs:
+            self.work_dir_error = True
         self.logger_msg = self.module_name + " encountered an error"
         if args:
             self.error_msg = args[0]
