@@ -35,7 +35,7 @@ def get_scores(out_file):
     """
 
     pattern = re.compile(r"^(.*),(.*),(.*),(.*),(.*)$", re.M)
-    with open(out_file,'r') as f:
+    with open(out_file, 'r') as f:
         data = pattern.findall(f.read().replace("\r", ""))[1:]
 
     chains = set([i[1] for i in data])
@@ -152,8 +152,8 @@ def prepare_output(work_dir="", final=True, model_name=""):
     :return: dictionary - {chainID: {"min_value" : val, "max_value" : val,
                            "total_value" : val, "avg_value" : val}}
     """
-    data,stats = get_scores(os.path.join(work_dir, "A3D.csv"))
-    save_stas(data=json.dumps(stats),output=model_name+"_stats", work_dir=work_dir)
+    data, stats = get_scores(os.path.join(work_dir, "A3D.csv"))
+    save_stas(data=json.dumps(stats), output=model_name+"_stats", work_dir=work_dir)
     if final:
         make_plots(data=data, work_dir=work_dir)
         append_scores(a3d=os.path.join(work_dir, "A3D.csv"), in_pdb=os.path.join(work_dir, "folded.pdb"),

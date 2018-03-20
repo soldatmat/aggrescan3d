@@ -43,7 +43,7 @@ cmd.set_color("blue3", [0.4, 0.4, 1])
 cmd.set_color("blue4", [0.6, 0.6, 1])
 cmd.set_color("blue5", [0.8, 0.8, 1])  # lightest blue
 
-high_score=0
+high_score = 0
 high_res = -1500100900
 for line in lines[1:]:
     if not (line == "\n" or line.startswith('#')):
