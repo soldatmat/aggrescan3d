@@ -60,7 +60,8 @@ def run_cabs(config, pdb_input="input.pdb"):
     for model in models:
         model_path = abspath(model)
         analyze(config=config, target=model_path, working_dir=real_models_dir, agg_work_dir=real_work_dir)
-        stats = prepare_output(work_dir=real_models_dir, final=False, model_name=model.split(".")[0])
+        stats = prepare_output(work_dir=real_models_dir, final=False,
+                               model_name=model.split(".")[0], scores_to_pdb=True)
         current_avg = stats["All"]["avg_value"]
         averages[model] = current_avg
         if current_avg > max_avg:
@@ -69,7 +70,8 @@ def run_cabs(config, pdb_input="input.pdb"):
         shutil.move("A3D.csv", join(real_work_dir, "stats", model.split(".")[0] + ".csv"))
         shutil.move(model, join(real_work_dir, "models", model))
     analyze(config=config, target=pdb_input, working_dir=real_models_dir, agg_work_dir=real_work_dir)
-    stats = prepare_output(work_dir=real_models_dir, final=False, model_name=pdb_input.split(".")[0])
+    stats = prepare_output(work_dir=real_models_dir, final=False,
+                           model_name=pdb_input.split(".")[0], scores_to_pdb=True)
     current_avg = stats["All"]["avg_value"]
     averages[pdb_input] = current_avg
     if current_avg > max_avg:
@@ -93,8 +95,8 @@ def superimpose(first_model, second_model, program_dir):
         shutil.move("superimposed.png", "CABSflex_supe.png")
     except OSError:
         logger.warning(module_name=_name,
-                    msg="Pymol failed to launch (most likely not present on the system)."
-                        "Couldn't create a superimposed picture of CABS input and output ")
+                       msg="Pymol failed to launch (most likely not present on the system)."
+                           "Couldn't create a superimposed picture of CABS input and output ")
     except (shutil.Error, IOError):
         logger.critical(module_name="Pymol",
                         msg="Pymol failed to create a superimposed image for input and "

@@ -11,7 +11,7 @@ from subprocess import Popen, PIPE
 from glob import glob
 
 _static_file_list = set(["A3D.csv", "output.pdb"])
-_dynamic_file_list = set(["CABSflex_rmsd.png", "CABSflex_rmsd.txt", "CABSflex_supe.png", "CABSflex_supe.pdb",
+_dynamic_file_list = set(["CABSflex_rmsf.png", "CABSflex_rmsf.csv", "CABSflex_supe.png",
                       "models.tar.gz", "stats.tar.gz"])
 
 
@@ -40,16 +40,17 @@ def check_jobs(*jobs):
             query_db("UPDATE user_queue SET status='error' WHERE jid=?", [jid], insert=True)
         else:
             details = query_db("SELECT dynamic, mutate FROM project_details WHERE jid=?", [jid], one=True)
-            files_in_dir = set(glob(join(working_dir, "*")))
+            files_in_dir = set([os.path.basename(i) for i in glob(join(working_dir, "*"))])
             if details['dynamic']:  # attempt to deduct if the job is running or the files are simply not present in the working dir
                 missing_files = len(_static_file_list - files_in_dir) + len(_dynamic_file_list - files_in_dir)
+
                 if missing_files == 0:
                     query_db("UPDATE user_queue SET status='done' WHERE jid=?", [jid], insert=True)
                     done = True
                 else:
                     query_db("UPDATE user_queue SET status='missing_files' WHERE jid=?", [jid], insert=True)
             else:
-                if not (_static_file_list - files_in_dir):  # "since two most important files are present we assume the job is done"
+                if _static_file_list - files_in_dir:  # "since two most important files are present we assume the job is done"
                     query_db("UPDATE user_queue SET status='missing_files' WHERE jid=?", [jid], insert=True)
                 else:
                     query_db("UPDATE user_queue SET status='done' WHERE jid=?", [jid], insert=True)
@@ -62,8 +63,8 @@ def check_jobs(*jobs):
                              [mut_energy_dif, jid], insert=True)
                 except IOError:
                     query_db("UPDATE user_queue SET status='missing_files' WHERE jid=?", [jid], insert=True)
-
-
+    if len(jobs) == 1:
+        return done
 
 def prepare_files(working_dir):
     """Move some files around to make it easier for the pseudo server"""

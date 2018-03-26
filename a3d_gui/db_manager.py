@@ -3,6 +3,9 @@
 
 import sqlite3
 from wtforms.validators import ValidationError
+from utils import query_db, status_color, sort_dict
+from a3d_gui import app
+from flask import Response, request
 # from config_manager import config
 # from utils import connect_db
 """
@@ -42,4 +45,16 @@ def delete_job():
 def add_job_to_db():
     """Using a config file add a job to active database"""
     pass
+
+
+@app.route('/_change_status/<jid>', methods=['GET'])
+def change_job_status(job_id):
+    """Manually update a job status in case user wishes to do so"""
+    new_status = request.data.status
+    try:
+        query_db("UPDATE user_queue SET status=? WHERE jid=?", [new_status, job_id], insert=True)
+        return Response("Query OK. Status changed to %s" % new_status, status=200, content_type="text/plain")
+    except sqlite3.Error as e:
+        return Response("Query failed! Error: %s" % str(e), status=400, content_type="text/plain")
+
 

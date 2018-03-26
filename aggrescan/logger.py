@@ -69,12 +69,19 @@ def setup(log_level=2, remote=False, work_dir=''):
             except OSError:
                 warning(module_name=_name,
                         msg="Could not open a log file at %s. Writing to standard error instead." % _log_path)
+            else:
+                _stream.close()
+                _stream = _log_path
+        else:
+            _stream.close()
+            _stream = _log_path
     info(_name, 'Verbosity set to: ' + str(log_level) + " - " + log_levels[log_level])
 
 
 def close_log():
-    if _stream is not sys.stderr:
-        _stream.close()
+    # if _stream is not sys.stderr and not _stream.closed:
+    #     _stream.close()
+    pass # TODO this might be unneccesary at this point, stream is opened and closed inside log function
 
 
 def log_files():
@@ -96,7 +103,12 @@ def coloring(color_name="light_blue", msg=""):
 
 def log(module_name="MISC", msg="Processing ", l_level=2, out=None):
     if out is None:
-        out = _stream
+        # This is not great but should use stderr if there's a problem with log file, hopefully no race happens
+        # This whole thing is attempting to force the log to really flush its data in real time
+        try:
+            out = open(_stream, 'a+')
+        except TypeError:       # This should mean _stream is actually stderr
+            out = _stream
     if l_level <= _log_level:
         t = gmtime(time() - _init_time)
         if len(msg) < _line_break:
@@ -118,6 +130,9 @@ def log(module_name="MISC", msg="Processing ", l_level=2, out=None):
             final_line = _last_line_format % (" ", lines[-1], strftime('(%H:%M:%S)', t))
             out.write(final_line)
             out.flush()
+
+        if out is not sys.stderr:
+            out.close()
 
 
 def critical(module_name="_name", msg=""):

@@ -70,13 +70,13 @@ def get_scores(out_file):
 
 
 def make_plots(data=None, work_dir="", get_figure=False):
-    '''
+    """
     Creates png and svg plots of Aggrescan3D scores for a single chain
     :param data: dictionary - {chainID:[residue ID, agg3d score, residue label]}
     :param work_dir: directory where the plots will be saved
     :param get_figure: if set to True, will return the figure
     :return: None or plt.figure object
-    '''
+    """
 
     warnings.simplefilter("ignore")
     for chain in data.keys():
@@ -131,7 +131,8 @@ def append_scores(a3d="", in_pdb="", out_pdb="", work_dir=""):
             agg_score = "%6.2f" % (float(r[4]))
             res_details = "%3s %1s%4s" % (amino_acid, r[1], r[2])  # 3 letter code, chain ID, res ID
             block = re.sub(r'(?<=^ATOM.{13}'+res_details+'.{34})(.*)$', agg_score, block, flags=re.M)
-        logger.to_file(filename=os.path.join(work_dir, out_pdb), content=block)
+    logger.to_file(filename=os.path.join(work_dir, out_pdb), content=block)
+
 
 def save_stas(data="", work_dir="", output="statistics"):
     """
@@ -141,10 +142,10 @@ def save_stas(data="", work_dir="", output="statistics"):
     :param work_dir: Output directory
     :return: None
     """
-    logger.to_file(filename=os.path.join(work_dir,output),content=data)
+    logger.to_file(filename=os.path.join(work_dir, output), content=data)
 
 
-def prepare_output(work_dir="", final=True, model_name=""):
+def prepare_output(work_dir="", final=True, model_name="", scores_to_pdb=False):
     """
     Calls make_plots, save_stats and append_scores, see details there
     :param work_dir: Working dir of Aggrescan3D run
@@ -154,8 +155,12 @@ def prepare_output(work_dir="", final=True, model_name=""):
     """
     data, stats = get_scores(os.path.join(work_dir, "A3D.csv"))
     save_stas(data=json.dumps(stats), output=model_name+"_stats", work_dir=work_dir)
+    if scores_to_pdb:
+        append_scores(a3d=os.path.join(work_dir, "A3D.csv"), in_pdb=model_name + ".pdb",
+                      out_pdb=model_name+".pdb", work_dir=work_dir)
     if final:
         make_plots(data=data, work_dir=work_dir)
+        # TODO is this necessary with already appending?
         append_scores(a3d=os.path.join(work_dir, "A3D.csv"), in_pdb=os.path.join(work_dir, "folded.pdb"),
                       out_pdb=os.path.join(work_dir, "output.pdb"), work_dir=work_dir)
     return stats
