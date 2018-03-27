@@ -1,0 +1,11 @@
+# This is a flask Aggrescan3D standalone app config file
+# Modifying this file might result in the app not working anymore
+# or some unpredictable behavior. Do so on your own responsibility.
+PAGINATION = 45
+DATABASE = 'a3d_gui/a3d_database.db'
+CACHE = 'cache/'
+STATIC = 'static/'
+USERJOB_DIRECTORY = 'computations/'
+DEBUG = True
+PRODUCTION = True
+SECRET_KEY = "AAAAAAAA"

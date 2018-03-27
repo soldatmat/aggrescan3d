@@ -1,0 +1,284 @@
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+
+import os
+import re
+import json
+import shutil
+import urllib2
+import numpy as np
+from StringIO import StringIO
+from collections import OrderedDict
+import gzip
+
+from flask import render_template, url_for, request, flash, redirect, jsonify, g, abort, Response
+
+from flask_wtf import Form
+from flask_wtf.file import FileField, FileAllowed
+from wtforms import StringField, BooleanField, HiddenField, RadioField
+from wtforms.validators import Length, Email, optional, ValidationError
+
+from a3d_gui import app
+from utils import query_db, unique_id, gunzip, connect_db, parse_out, aminoacids, get_undefinied_job_ids
+from job_handling import run_job, check_jobs
+from create_config import generate_config, prepare_data
+from validators import *
+
+##############################################################################
+
+
+@app.before_request
+def before_request():
+    g.sqlite_db = connect_db()
+
+
+def flash_errors(form):
+    for field, errors in form.errors.items():
+        for error in errors:
+            flash(u"Error in the %s field - %s\n    " %
+                  (getattr(form, field).label.text, error), 'error')
+
+
+class MyForm(Form):
+    name = StringField('Project name',
+                       validators=[Length(min=4, max=50), optional()],
+                       description="Project name",
+                       default="")
+    input_pdb_code = StringField('PDB code',
+                                 validators=[pdb_input_validator,
+                                             pdb_code_validator],
+                                 description="1YWO",
+                                 default="")
+    chain = StringField('Chain',
+                        validators=[Length(min=1, max=5),
+                                    optional(), single_chain_validator],
+                        description="A",
+                        default="")
+    input_file = FileField('Local PDB file',
+                           validators=[pdb_file_validator,
+                                       non_empty_file])
+    jid = HiddenField(default=unique_id())
+    foldx = RadioField("Stability calculations",
+                       choices=[('1', 'Yes'), ('0', 'No')], default='1')
+    mutation = RadioField('Mutate residues',
+                          choices=[('1', 'Yes'), ('0', 'No')],
+                          validators=[foldx_and_m_validator],
+                          default='0')
+    dynamic = RadioField("Dynamic mode",
+                         choices=[('1', 'Yes'), ('0', 'No')], default='0')
+    distance = RadioField('Distance of aggregation analysis: ',
+                          choices=[('5', '5Å'.decode('utf-8')),
+                                   ('10', '10Å'.decode('utf-8'))],
+                          default='10')
+
+
+def add_init_data_to_db(form):
+    jid = unique_id()
+    name = form.name.data
+    if len(name) < 2:
+        name = jid
+    chains = form.chain.data.strip()
+    dest_directory = os.path.abspath(os.path.join(app.config['USERJOB_DIRECTORY'], jid))
+    dest_file = os.path.join(dest_directory, "input.pdb.gz")
+    os.makedirs(dest_directory)
+    if form.input_pdb_code.data:
+        pdb_code = form.input_pdb_code.data.strip()
+        stream = urllib2.urlopen('http://www.rcsb.org/pdb/files/' + pdb_code + '.pdb.gz')
+        b2 = stream.read()
+        string_io_data = StringIO(b2)
+        with gzip.GzipFile(fileobj=string_io_data, mode="rb") as f:
+            p = PdbParser(f, chains)
+            input_seq = p.getSequence()
+            p.savePdbFile(dest_file)
+            gunzip(dest_file)
+
+        stream.close()
+
+    else:
+        p = PdbParser(form.input_file.data.stream, chains)
+        input_seq = p.getSequence()
+        p.savePdbFile(dest_file)
+        gunzip(dest_file)
+
+    chain_numbering = p.getChainIdxResname()
+    distance = form.distance.data
+    dynamic = form.dynamic.data
+    mutate = form.mutation.data
+    foldx = form.foldx.data
+    all_chains = chains or "".join(p.getChains())
+    if mutate == "1":
+        query_db("INSERT INTO user_queue (jid, project_name, working_dir, status)\
+                VALUES(?,?,?,?)",
+                 [jid, name, dest_directory, 'mut_wait'], insert=True)
+        query_db("INSERT INTO project_details (jid, chain_numbering, chain_sequence, \
+                 dynamic, mutate, distance, chains, foldx) \
+                 VALUES(?,?,?,?,?,?,?,?)",
+                 [jid, chain_numbering, input_seq, dynamic, mutate, distance, all_chains, foldx], insert=True)
+    else:
+        query_db("INSERT INTO user_queue (jid, project_name, working_dir, status)\
+                VALUES(?,?,?,?)",
+                 [jid, name, dest_directory, 'running'], insert=True)
+        query_db("INSERT INTO project_details (jid, chain_numbering, chain_sequence, \
+                 dynamic, mutate, distance, chains, foldx) \
+                 VALUES(?,?,?,?,?,?,?,?)",
+                 [jid, chain_numbering, input_seq, dynamic, mutate, distance, all_chains, foldx], insert=True)
+
+    return jid, dest_directory
+
+
+@app.route('/job/<jid>/')
+def job_status(jid):
+    all_info = prepare_data(jid)
+    aa_t = aminoacids()
+    return render_template('job_info.html',
+                           jid=jid, aa_dict=aa_t, info=all_info)
+
+
+@app.route('/mutate/<jid>', methods=['GET', 'POST'])
+def mutate(jid):
+    q = query_db("SELECT chain_numbering FROM project_details \
+                  WHERE jid=?", [jid], one=True)
+    chains = json.loads(q['chain_numbering'])
+    aa_t = aminoacids()
+
+    return render_template('mutate.html', sequence=chains,
+                           jid=jid, aa_dict=aa_t)
+
+
+@app.route('/_upmut2', methods=['GET', 'POST'])
+def up_remutation():
+    if request.method == 'POST':
+        jid = unique_id()
+        old_jid = request.form.get('oldjid', '')
+        mut = ", ".join(request.form.getlist('toreplace[]'))
+        o = query_db("SELECT email,project_name,dynamic,distance FROM \
+                user_queue WHERE jid=?", [old_jid], one=True)
+        new_name = o['project_name']+" [mutate: "+str(mut)+"]"
+
+        dest_directory = os.path.join(app.config['USERJOB_DIRECTORY'], jid)
+        old_directory = os.path.join(app.config['USERJOB_DIRECTORY'], old_jid)
+        os.mkdir(dest_directory)
+        shutil.copy(os.path.join(old_directory, "output.pdb"),
+                    os.path.join(dest_directory, "input.pdb"))
+        gzip_path = os.path.join(dest_directory, "input.pdb.gz")
+        with open(gzip_path, "wb") as writ:
+            with open(os.path.join(dest_directory, "input.pdb"), "rb") as rea:
+                writ.writelines(rea)
+        with open(os.path.join(dest_directory, "input.pdb"), "rb") as rea:
+            p = PdbParser(rea)
+            sequence = p.getSequence()
+            chain_numbering = p.getChainIdxResname()
+
+        query_db("INSERT INTO user_queue(jid, chain_sequence,\
+                chain_numbering, project_name, dynamic, mutate,\
+                distance,mutation) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)",
+                 [jid, sequence, chain_numbering, o['hide'],
+                     new_name, o['dynamic'], 1, o['distance'], mut],
+                 insert=True)
+        generate_config(jid)
+        flash('Job submitted. Bookmark this page to check results (usually \
+                between 10 minutes and 6 hours). \
+                If you provided e-mail in the first submission,\
+                we\'ll inform you when job is finish.', 'info')
+        flash('Simulation will start with parameters provided \
+                in the first submission')
+
+        return redirect(url_for('job_status', jid=jid))
+
+
+@app.route('/_upmut', methods=['GET', 'POST'])
+def up_mutation():
+    if request.method == 'POST':
+        jid = request.form.get('jid', '')
+        mut = ", ".join(request.form.getlist('toreplace[]'))
+        details = query_db("SELECT project_name, working_dir FROM user_queue WHERE \
+                jid=?", [jid], one=True)
+        proname = details['project_name'] + " [mutate: "+mut+"]"
+        query_db("UPDATE user_queue SET status='running', \
+                project_name=? WHERE jid=?", [proname, jid], insert=True)
+        query_db("UPDATE project_details SET mutate=?, mutation=? WHERE jid=?", [1, mut, jid], insert=True)
+        generate_config(jid)
+        run_job(details['working_dir'])
+        return redirect(url_for('job_status', jid=jid))
+
+
+@app.route('/_check_status/<jid>', methods=['GET'])
+def get_job_status(jid):
+    response = {}
+    details = query_db("SELECT working_dir,status,jid FROM user_queue WHERE \
+            jid=?", [jid], one=True)
+    try:
+        with open(os.path.join(details['working_dir'], "Aggrescan.log"), 'r') as f:
+            response['log'] = f.read()
+        if (details['status'] != 'done' and details['status'] != 'error') and check_jobs(details['jid']):
+            response['reload'] = True
+
+        return jsonify(**response)
+    except IOError:
+        return Response("Couldn't open the log for simulation at %s" % os.path.join(details['working_dir'], "Aggrescan.log"),
+                        status=400, content_type="text/plain")
+
+
+@app.route('/index', methods=['GET', 'POST'])
+@app.route('/', methods=['GET', 'POST'])
+def index_page():
+    form = MyForm()
+    if request.method == 'POST':
+        if form.validate_on_submit():
+            jid, work_dir = add_init_data_to_db(form)
+            if form.mutation.data == '1':
+                return redirect(url_for('mutate', jid=jid))
+            else:
+                generate_config(jid)
+                pid = run_job(work_dir)
+                query_db("UPDATE user_queue SET pid=? WHERE jid=?", [pid, jid], insert=True)
+                return redirect(url_for('job_status', jid=jid))
+        flash_errors(form)
+    return render_template('index.html', form=form)
+
+
+########################################################################################################################
+@app.route('/queue', methods=['POST', 'GET'], defaults={'page': 1})
+@app.route('/queue/page/<int:page>/', methods=['POST', 'GET'])
+def queue_page(page=1):
+    before = (page - 1) * app.config['PAGINATION']
+
+    if request.method == 'GET':
+        search = request.args.get('q', '')
+        if search != '':
+            flash("Searching results for %s ..." % (search), 'warning')
+            q = query_db("SELECT project_name, jid, status, \
+                    started datet FROM user_queue \
+                    WHERE status!='mut_wait' AND (project_name LIKE ? OR \
+                    jid=?) ORDER BY started DESC LIMIT ?,?",
+                         ["%"+search+"%", search, before,
+                          app.config['PAGINATION']])
+            q_all = query_db("SELECT status FROM user_queue WHERE \
+                    status!='mut_wait' AND (project_name LIKE ? OR jid=?) \
+                    ORDER BY started DESC", ["%"+search+"%", search])
+            out = parse_out(q)
+            if len(out) == 0:
+                flash("Nothing found", "error")
+            elif len(out) == 1:
+                flash("Project found!", "info")
+                jid = out[0]['jid']
+                return redirect(url_for('job_status', jid=jid))
+
+            return render_template('queue.html', queue=out, page=page,
+                                   total_rows=len(q_all))
+
+    qall = query_db("SELECT status FROM user_queue WHERE \
+            status!='mut_wait' ORDER BY started DESC", [])
+    q = query_db("SELECT jid, project_name, status, started datet \
+                  FROM user_queue WHERE status != 'mut_wait' \
+                  ORDER BY started DESC LIMIT ?,?", [before, app.config['PAGINATION']])
+    check_jobs(*get_undefinied_job_ids(q))
+    out = parse_out(q)
+    # pagination
+    return render_template('queue.html', queue=out, total_rows=len(qall),
+                           page=page)
+
+
+
+
+
