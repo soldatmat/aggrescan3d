@@ -50,13 +50,17 @@
 
             <a class="btn btn-success" id="btn_done" onclick="change_status(this)" data-status="done"><i class="fa fa-heart"></i> Done</a>
             <a class="btn btn-danger" id="btn_error" onclick="change_status(this)" data-status="error"><i class="fa fa-ban"></i> Error</a>
-            <a class="btn btn-primary" id="btn_running" onclick="change_status(this)" data-status="running"><i class="fa fa-play"></i> Running</a>
-            <a class="btn btn-info" id="btn_missing" onclick="change_status(this)" data-status="missing_files"><i class="fa fa-bell"></i> Missing files</a>
                     <br>
-            <a class="btn btn-warning" id="btn_delete" onclick="delete_job()"><i class="fa fa-crosshairs"></i> KILL</a>
-            <a class="btn btn-danger" id="btn_hard_delete" onclick="hard_delete_job()"><i class="fa fa-crosshairs"></i> KILL!!!</a>
+                    <a class="btn btn-warning" id="btn_rerun" onclick="rerun_job()"><i class="fa fa-cut"></i>Rerun this job</a>
+            <span data-toggle="tooltip" rel='tooltip' data-placement="right" style="font-weight:normal" title="Remove the job from database (hence the queue too) and keep all the files intact."><i class="fa fa-info-circle"></i></span>
                     <br>
-            <a class="btn btn-warning" id="btn_stop" onclick="stop_job()"><i class="fa fa-stop"></i> HALT</a>
+            <a class="btn btn-warning" id="btn_delete" onclick="delete_job()"><i class="fa fa-cut"></i> Remove from database</a>
+            <span data-toggle="tooltip" rel='tooltip' data-placement="right" style="font-weight:normal" title="Remove the job from database (hence the queue too) and keep all the files intact."><i class="fa fa-info-circle"></i></span>
+
+            <a class="btn btn-danger" id="btn_hard_delete" onclick="hard_delete_job()"><i class="fa fa-crosshairs"></i> Delete and Remove</a>
+            <span data-toggle="tooltip" rel='tooltip' data-placement="right" style="font-weight:normal" title="Remove the job from database. Delete all aggrescan files (and anything in tmp directory of working dir) and remove the working dir if its empty afterwards."><i class="fa fa-info-circle"></i></span>
+
+                    <br>
                 </div>
             </div>
         </div>
@@ -70,10 +74,20 @@
             </h3>
 
         </div>
-        <div class="col-md-6">
+        <div class="col-md-2">
             <h4>Status:                    {{info['status_color']|safe}}</h4>
             <h6>Started: {{info['started']}}</h6>
+        </div>
+        {% if info['status'] != 'done' and info['status'] != 'error' %}
+            <div class="col-md-4">
+                <a class="btn btn-warning" id="btn_stop" onclick="stop_job()"><i class="fa fa-stop"></i> Stop the job</a>
+                <span data-toggle="tooltip" rel='tooltip' data-placement="right" style="font-weight:normal" title="Stop the job and set status to error (this terminates all the aggrescan-related processes)"><i class="fa fa-info-circle"></i></span>
+                &nbsp &nbsp
+                <a class="btn btn-danger" id="btn_hard_stop" onclick="hard_stop_job()"><i class="fa fa-crosshairs"></i> Stop and delete files</a>
+                <span data-toggle="tooltip" rel='tooltip' data-placement="right" style="font-weight:normal" title="Stop the job, delete all the aggrescan files in working directory and remove the job from database."><i class="fa fa-info-circle"></i></span>
+
             </div>
+        {% endif %}
         </div>
         <div class="row">
         <div class="panel panel-default">
@@ -630,7 +644,7 @@ function change_status(o) {
             type: 'POST',
             async: true,
             contentType: 'plain/text',
-            success: function (response) {
+            success: function(response) {
                 window.location.reload();
             },
             error: function (error) {
@@ -683,26 +697,11 @@ function delete_job() {
     }
 }
 
-function stop_job() {
-    if(!$.active)
-        {$.ajax({
-            url: '{{url_for("kill_job", jid=jid)}}',
-            type: 'GET',
-            async: true,
-            contentType: 'plain/text',
-            success: function (response) {
-                window.location.reload();
-            },
-            error: function (error) {
-                alert(error.responseText);
-            }
-        });
-    }
-}
 
 function hard_delete_job() {
-    if (confirm('This action will delete aggrescan files and will try to erase an entire directory ' +
-            'if it contains only aggrescan files. However something can always go wrong ' +
+    if (confirm('This action will delete aggrescan files (and anything in folder named "tmp") ' +
+            'and will try to erase an entire directory ' +
+            'if it contains only aggrescan files.\n\nHowever something can always go wrong ' +
             '(for example name similarities to A3D files). ' +
             'are you sure that this job\'s directory doesn\'t contain any important files?')) {
         if (!$.active) {
@@ -721,6 +720,61 @@ function hard_delete_job() {
         }
     }
 }
+
+function stop_job() {
+    if(!$.active)
+        {$.ajax({
+            url: '{{url_for("kill_job", jid=jid)}}',
+            type: 'GET',
+            async: true,
+            contentType: 'plain/text',
+            success: function(response) {
+                window.location.reload(true);
+            },
+            error: function (error) {
+                alert(error.responseText);
+            }
+        });
+    }
+}
+
+function hard_stop_job() {
+    if (confirm('Caution! This function will delete any files contained in "tmp" directory in your working directory!')) {
+        if (!$.active) {
+            $.ajax({
+                url: '{{url_for("kill_delete_job", jid=jid)}}',
+                type: 'GET',
+                async: true,
+                contentType: 'plain/text',
+                success: function (response) {
+                    window.location.replace(response);
+                },
+                error: function (error) {
+                    alert(error.responseText);
+                }
+            });
+        }
+    }
+}
+
+function rerun_job() {
+    if (!$.active) {
+        $.ajax({
+            url: '{{url_for("rerun_job", jid=jid)}}',
+            type: 'GET',
+            async: true,
+            contentType: 'plain/text',
+            success: function (response) {
+                window.location.replace(response);
+            },
+            error: function (error) {
+                alert(error.responseText);
+            }
+        });
+    }
+}
+
+
 
 
 $(document).ready( function() {

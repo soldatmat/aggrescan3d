@@ -14,11 +14,11 @@ def _cleanup(aggrescan_job_instance):
     (Can't check for Exceptions in finally block, hence the function)
     """
     try:
-        if logger.get_log_level() < 3:
+        if logger.get_log_level() < 4:
             shutil.rmtree(aggrescan_job_instance.get_tempdir(),ignore_errors=True)
             logger.log_file(module_name=_name, msg="Removing temporary files")
         else:
-            logger.log_file(module_name=_name, msg="Verbosity higher than 2 - temporary files kept in %s" % aggrescan_job_instance.get_tempdir())
+            logger.log_file(module_name=_name, msg="Verbosity higher than 3 - temporary files kept in %s" % aggrescan_job_instance.get_tempdir())
     except AttributeError:
         pass
 

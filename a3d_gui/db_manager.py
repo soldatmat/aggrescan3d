@@ -9,6 +9,8 @@ from utils import query_db, status_color, sort_dict
 from job_handling import delete_files
 """
 Module intended for simple database operations for the Aggrescan3D standalone app
+CAUTION! Some of the functions here perform file deletion as well as process killing                        
+Should you chose to modify basic settings or job handling and db managing functions do so with care 
 """
 
 
@@ -42,19 +44,33 @@ def delete_job(jid):
     try:
         query_db("DELETE FROM user_queue WHERE jid=?", [jid], insert=True)
         query_db("DELETE FROM project_details WHERE jid=?", [jid], insert=True)
-        flash("Job %s deleted. No files were deleted." % jid, "info")
+        flash("Job %s deleted." % jid, "info")
         return url_for('index_page')
-    except sqlite3.Error:
-        return Response("", status=400, content_type="text/plain")
+    except sqlite3.Error as e:
+        return Response("The database couldn't process this request. Error: %s" % str(e),
+                        status=400, content_type="text/plain")
+
+
 
 
 @app.route('/_hard_delete_job/<jid>', methods=['GET'])
 def hard_delete_job(jid):
-    delete_files(jid)
-    return Response("AAAA",status=400,content_type="plain/text")
     """Delete a job from current database as well as the files from the computer"""
-    flash("Job %s deleted" % jid, "alert")
-    return url_for('index_page')
+    try:
+        folder_gone = delete_files(jid)
+        query_db("DELETE FROM user_queue WHERE jid=?", [jid], insert=True)
+        query_db("DELETE FROM project_details WHERE jid=?", [jid], insert=True)
+        if folder_gone:
+            flash("Job %s deleted. All files and the working directory were deleted." % jid, "info")
+        else:
+            flash("Job %s deleted. Aggrescan files were most likely deleted"
+                  " but the directory still contains files." % jid, "info")
+        return url_for('index_page')
+    except sqlite3.Error as e:
+        return Response("The database couldn't process this request. Error: %s" % str(e),
+                        status=400, content_type="text/plain")
+
+
 
 
 def add_job_to_db():

@@ -128,7 +128,16 @@ def add_init_data_to_db(form):
 
 @app.route('/job/<jid>/')
 def job_status(jid):
-    all_info = prepare_data(jid)
+    try:
+        all_info = prepare_data(jid)
+    except IOError as e:
+        flash("Your job tried to access files that don't exists. Perhaps a job with status done had its files removed? "
+              "Or you tried to set done on a job that misses aggrescan files.  "
+                "Changed status to error.")
+        flash("Your error: %s" % str(e))
+        query_db("UPDATE user_queue SET status='error'\
+                  WHERE jid=?", [jid], insert=True)
+        return job_status(jid)
     aa_t = aminoacids()
     return render_template('job_info.html',
                            jid=jid, aa_dict=aa_t, info=all_info)
@@ -198,7 +207,8 @@ def up_mutation():
                 project_name=? WHERE jid=?", [proname, jid], insert=True)
         query_db("UPDATE project_details SET mutate=?, mutation=? WHERE jid=?", [1, mut, jid], insert=True)
         generate_config(jid)
-        run_job(details['working_dir'])
+        pid = run_job(details['working_dir'])
+        query_db("UPDATE user_queue SET pid=? WHERE jid=?", [pid, jid], insert=True)
         return redirect(url_for('job_status', jid=jid))
 
 
