@@ -8,6 +8,7 @@ import tarfile
 import psutil
 import shutil
 import sqlite3
+import signal
 from os.path import join, isfile, exists
 from subprocess import Popen, PIPE
 from glob import glob
@@ -48,6 +49,10 @@ def rerun_job(jid):
         if is_running(job_pid):
             return Response("The job appears to still be running. Stop it first. Re-run aborted.",
                             status=400, content_type="plain/text")
+        try:
+            os.remove(join(working_dir, "Aggrescan.log"))
+        except OSError:
+            pass
         new_pid = run_job(working_dir)
         query_db("UPDATE user_queue SET status='running', pid=? WHERE jid=?", [new_pid, jid], insert=True)
         return url_for('job_status', jid=jid)
@@ -63,8 +68,7 @@ def kill_job(jid):
     try:
         process = psutil.Process(proc_pid)
         if process.name() == "aggrescan" and process.is_running():
-            coup_de_grace(process.children(recursive=True))
-            coup_de_grace([process])
+            kill_proc_tree(proc_pid)
             query_db("UPDATE user_queue SET status='error' WHERE jid=?", [jid], insert=True)
             return Response("Job killed", status="200", content_type="plain/text")
         else:
@@ -72,13 +76,12 @@ def kill_job(jid):
                             "longer points to an active aggrescan job.",
                             status="400", content_type="plain/text")
     except psutil.NoSuchProcess:
-        if is_running(proc_pid):
-            return Response("Coulnd't stop the job. There is no such process.",
-                            status="400", content_type="plain/text")
-        else:   # Once one of children dies the whole thing falls apart, this should be ok since once a child dies a3d dies too 
-            query_db("UPDATE user_queue SET status='error' WHERE jid=?", [jid], insert=True)
-            return Response("Job killed", status="200", content_type="plain/text")
-    except psutil.Error as e:
+        return Response("Coulnd't stop the job. There is no such process.",
+                        status="400", content_type="plain/text")
+    except psutil.AccessDenied as e:
+        return Response("You dont have permissions to stop the job. %s" % str(e),
+                        status="400", content_type="plain/text")
+    except psutil.TimeoutExpired as e:
         return Response("Coulnd't stop the job. %s" % str(e),
                         status="400", content_type="plain/text")
 
@@ -214,17 +217,32 @@ def delete_files(job_id):
         return True
 
 
-def coup_de_grace(procs):
-    """Taken from docs. Try to terminate the process/s and if they take to long kill them"""
-    for p in procs:
-        p.terminate()
-    gone, alive = psutil.wait_procs(procs, timeout=3, callback=on_terminate)  # Kill if necessary
-    for p in alive:
-        p.kill()
-
-
-def on_terminate(proc):
-    print("process {} terminated with exit code {}".format(proc.name(), proc.returncode))
+def kill_proc_tree(pid, sig=signal.SIGTERM, include_parent=True,
+                   timeout=3):
+    """
+    Kill a process tree. SIGTERM is sent first, then SIGKILL.
+    If a process survives that a psutil.TimeoutExpired is raised
+    If everything goes well None is the return value
+    """
+    if pid == os.getpid():
+        raise RuntimeError("I refuse to kill myself")
+    parent = psutil.Process(pid)
+    children = parent.children(recursive=True)
+    print parent, children
+    if include_parent:
+        children.append(parent)
+    for p in children:
+        try:
+            p.send_signal(sig)
+        except psutil.NoSuchProcess:    # Parent likely dies on child death so just ignore that
+            pass
+    gone, alive = psutil.wait_procs(children, timeout=timeout)
+    if alive:
+        for p in alive:
+            p.send_signal(signal.SIGKILL)
+    gone, alive = psutil.wait_procs(children, timeout=timeout)
+    if alive:
+        raise psutil.TimeoutExpired("Failed to stop or kill a process")
 
 
 def _silent_delete_job(jid):
