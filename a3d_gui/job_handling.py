@@ -119,11 +119,10 @@ def is_running(proc_pid):
     """Find the aggrescan process based on database-stored pid"""
     try:
         process = psutil.Process(proc_pid)
-        print process.name()
-        if process.name() == "aggrescan" and process.is_running():
+        if process.name() == "aggrescan" and process.is_running() and process.status() != "zombie":
             return True
         return False
-    except psutil.Error:    # This could be expanded for Access and Zombie Errors
+    except psutil.Error:
         return False
 
 

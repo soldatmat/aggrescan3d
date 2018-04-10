@@ -127,10 +127,10 @@ def aminoacids():
     return aa_t
 
 
-def get_undefinied_job_ids(q):
+def get_undefined_job_ids(q):
     to_check = []
     for i in q:
-        if i['status'] == 'pending' or i['status'] == 'missing_files':
+        if i['status'] == 'pending' or i['status'] == 'missing_files' or i['status'] == 'running':
             to_check.append(i['jid'])
     return to_check
 

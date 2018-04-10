@@ -19,7 +19,7 @@ from wtforms import StringField, BooleanField, HiddenField, RadioField
 from wtforms.validators import Length, Email, optional, ValidationError
 
 from a3d_gui import app
-from utils import query_db, unique_id, gunzip, connect_db, parse_out, aminoacids, get_undefinied_job_ids
+from utils import query_db, unique_id, gunzip, connect_db, parse_out, aminoacids, get_undefined_job_ids
 from job_handling import run_job, check_jobs
 from create_config import generate_config, prepare_data
 from validators import *
@@ -91,9 +91,7 @@ def add_init_data_to_db(form):
             input_seq = p.getSequence()
             p.savePdbFile(dest_file)
             gunzip(dest_file)
-
         stream.close()
-
     else:
         p = PdbParser(form.input_file.data.stream, chains)
         input_seq = p.getSequence()
@@ -282,9 +280,8 @@ def queue_page(page=1):
     q = query_db("SELECT jid, project_name, status, started datet \
                   FROM user_queue WHERE status != 'mut_wait' \
                   ORDER BY started DESC LIMIT ?,?", [before, app.config['PAGINATION']])
-    check_jobs(*get_undefinied_job_ids(q))
+    check_jobs(*get_undefined_job_ids(q))
     out = parse_out(q)
-    # pagination
     return render_template('queue.html', queue=out, total_rows=len(qall),
                            page=page)
 

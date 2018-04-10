@@ -6,6 +6,7 @@ from flask import render_template, g, request, Response, send_from_directory, ab
 import os
 import re
 from wand.image import Image
+from utils import query_db
 
 
 @app.teardown_appcontext
@@ -27,29 +28,8 @@ def page_error(error):
     return render_template('page_not_found.html', code="500"), 500
 
 
-@app.route('/compute_static/<jobid>/input.pdb.gz')
-def compute_static(jobid):
-    return send_from_directory(app.config['USERJOB_DIRECTORY'] +
-                               "/"+jobid, "input.pdb.gz")
-    # TODO co jesli filename bedzie do nadrzednych
-
-
-@app.route('/compute_static/<jobid>/table.txt')
-def comp_txt(jobid):
-    if not os.path.isfile(os.path.join(app.config['USERJOB_DIRECTORY'], jobid, "A3D.csv")):
-        abort(404)
-    with open(os.path.join(app.config['USERJOB_DIRECTORY'], jobid,
-                           "A3D.csv")) as fw:
-        rec = re.compile(r"^(.*),(.*),(.*),(.*),(.*)$", re.M)
-        d = rec.findall(fw.read().replace("\r", ""))[1:]
-        o = ""
-        for row in d:
-            o += "%5s %5s %5s %15s\n" % (row[1], row[2], row[3], row[4])
-        return Response(o, status=200, mimetype='text/plain')
-
-
 # This function fixes a mismatch between new csv format and interactive js plotting
-# Its here becouse I dont want to mess with js  
+# Its here becouse I dont want to mess with js
 @app.route('/compute_static/<jobid>/a3d.csv')
 def compute_static_a3dtable(jobid):
     o = ""
@@ -63,31 +43,11 @@ def compute_static_a3dtable(jobid):
         return Response(o, status=200, mimetype='text/csv')
 
 
-@app.route('/compute_static/<jobid>/a3d_table.csv')
-def download_a3dtable(jobid):
-    o = ""
-    with open(os.path.join(app.config['USERJOB_DIRECTORY'], jobid,
-                           "A3D.csv")) as fw:
-        for line in fw:
-            o += line.replace("protein,", "").replace("folded,", "")
-        return Response(o, status=200, mimetype='text/csv')
-
-
-@app.route('/compute_static/<jobid>/<chain>/plot.png')
-def compute_static_png(jobid, chain):
-    return send_from_directory(app.config['USERJOB_DIRECTORY']+"/"+jobid,
-                               chain+".png")
-
-
-@app.route('/compute_static/<jobid>/<chain>/plot.svg')
-def compute_static_svg(jobid, chain):
-    return send_from_directory(app.config['USERJOB_DIRECTORY']+"/"+jobid,
-                               chain+".svg")
-
-
 @app.route('/compute_static/<jobid>/<folder>/<filename>')
-def ustatic_folder(jobid, folder,filename):
-    d = os.path.abspath(os.path.join(app.config['USERJOB_DIRECTORY'], jobid,folder))
+def ustatic_folder(jobid, folder, filename):
+    data_dir = query_db("SELECT working_dir FROM user_queue WHERE \
+            jid=?", [jobid], one=True)[0]
+    d = os.path.abspath(os.path.join(data_dir, folder))
     s = os.path.join(d, filename)
     if os.path.exists(s):
         return send_from_directory(d, filename)
@@ -97,24 +57,19 @@ def ustatic_folder(jobid, folder,filename):
 
 @app.route('/compute_static/<jobid>/<filename>')
 def ustatic(jobid, filename):
-    d = os.path.abspath(os.path.join(app.config['USERJOB_DIRECTORY'], jobid))
-    s = os.path.join(d, filename)
+    data_dir = query_db("SELECT working_dir FROM user_queue WHERE \
+            jid=?", [jobid], one=True)[0]
+    s = os.path.join(data_dir, filename)
     if os.path.exists(s):
-        return send_from_directory(d, filename)
+        return send_from_directory(data_dir, filename)
     else:
         abort(404)
-
-
-@app.route('/robots.txt')
-def robots():
-    return Response("User-agent: *\nDisallow: /job/", mimetype='text/plain')
 
 
 @app.route('/favicon.ico')
 def favicon():
     return send_from_directory(os.path.join(app.root_path, 'static', 'img'),
                                'favicon.png', mimetype='image/png')
-
 
 @app.route('/contact')
 def index_contact():
@@ -135,23 +90,3 @@ def tutorial_txt():
 def tutorial():
     return render_template('_tutorial.html')
 
-
-# convert svg to png
-@app.route('/convert/<jid>/<format>', methods=['POST', 'GET'])
-def conv2png(jid, format):
-    if format == 'svg':
-        svg_data = request.form.get('svgdata', '')
-        chain = request.form.get('inpchains', '').strip()
-        r = Response(svg_data, mimetype='image/svg+xml')
-        r.headers.add('Content-Disposition', 'attachment',
-                      filename='A3D_'+jid+'_chain_'+chain+'.svg')
-        return r
-    elif format == 'png':
-        svg_data = request.form.get('pngdata', '')
-        chain = request.form.get('inpchainp', '').strip()
-        with Image(blob=str(svg_data), format="SVG") as img:
-            png = img.make_blob("png")
-            r = Response(png, mimetype='image/png')
-            r.headers.add('Content-Disposition', 'attachment',
-                          filename='A3D_'+jid+'_chain_'+chain+'.png')
-            return r

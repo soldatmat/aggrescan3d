@@ -40,27 +40,43 @@
     <div class="tab-pane fade" id="manage">
         <div class="container">
             <div class="row">
-                <div class="col-md-4">
-                    Set job status
-                    <br>
-                    Delete this job
-<span data-toggle="tooltip" rel='tooltip' data-placement="right" title="In case you made changes to the project manually or you feel like the status is wrong"><i class="fa fa-exclamation-circle"></i></span>
-                </div>
-                <div class="col-md-8">
+                <div class="panel panel-default">
+                    <div class="panel-heading"><i class="fa fa-wrench"></i> Settings</div>
+                    <div class="panel-body"></div>
+                    <table class="table table-striped">
+                    <tr>
+                        <td class="col-md-3">
+                            <strong> Change the job status manually </strong>
+                            <br><i>Statuses done and error mean the program will no longer automatically try to guess what the status is.
+                                Set to running if you wish for the program to guess the actual status. </i> </td>
+                        <td class="col-md-9">
+                            <a class="btn btn-success" id="btn_done" onclick="change_status(this)" data-status="done"><i class="fa fa-heart"></i> Done</a>
+                            <a class="btn btn-danger" id="btn_error" onclick="change_status(this)" data-status="error"><i class="fa fa-ban"></i> Error</a>
+                            <a class="btn btn-info" id="btn_running" onclick="change_status(this)" data-status="running"><i class="fa fa-life-saver"></i> Running</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="col-md-3">
+                            <strong> Rerun this job </strong>
+                            <br><i> Delete the log and start the job again with the same settings and in the same working directory </i> </td>
+                        <td class="col-md-9">
+                            <a class="btn btn-warning" id="btn_rerun" onclick="rerun_job()"><i class="fa fa-cut"></i>Rerun this job</a>
 
-            <a class="btn btn-success" id="btn_done" onclick="change_status(this)" data-status="done"><i class="fa fa-heart"></i> Done</a>
-            <a class="btn btn-danger" id="btn_error" onclick="change_status(this)" data-status="error"><i class="fa fa-ban"></i> Error</a>
-                    <br>
-                    <a class="btn btn-warning" id="btn_rerun" onclick="rerun_job()"><i class="fa fa-cut"></i>Rerun this job</a>
-            <span data-toggle="tooltip" rel='tooltip' data-placement="right" style="font-weight:normal" title="Remove the job from database (hence the queue too) and keep all the files intact."><i class="fa fa-info-circle"></i></span>
-                    <br>
-            <a class="btn btn-warning" id="btn_delete" onclick="delete_job()"><i class="fa fa-cut"></i> Remove from database</a>
-            <span data-toggle="tooltip" rel='tooltip' data-placement="right" style="font-weight:normal" title="Remove the job from database (hence the queue too) and keep all the files intact."><i class="fa fa-info-circle"></i></span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="col-md-3">
+                            <strong> Delete this job </strong>
+                            <br><i> If you no longer need the data or just don't want this project to populate the queue page simply delete it. </i> </td>
+                        <td class="col-md-9">
+                            <a class="btn btn-warning" id="btn_delete" onclick="delete_job()"><i class="fa fa-cut"></i> Remove from database</a>
+                            <span data-toggle="tooltip" rel='tooltip' data-placement="right" style="font-weight:normal" title="Remove the job from database (hence the queue too) and keep all the files intact."><i class="fa fa-info-circle"></i></span>
 
-            <a class="btn btn-danger" id="btn_hard_delete" onclick="hard_delete_job()"><i class="fa fa-crosshairs"></i> Delete and Remove</a>
-            <span data-toggle="tooltip" rel='tooltip' data-placement="right" style="font-weight:normal" title="Remove the job from database. Delete all aggrescan files (and anything in tmp directory of working dir) and remove the working dir if its empty afterwards."><i class="fa fa-info-circle"></i></span>
-
-                    <br>
+                            <a class="btn btn-danger" id="btn_hard_delete" onclick="hard_delete_job()"><i class="fa fa-crosshairs"></i> Remove and delete files</a>
+                            <span data-toggle="tooltip" rel='tooltip' data-placement="right" style="font-weight:normal" title="Remove the job from database. Delete all aggrescan files (and anything in tmp directory of working dir) and remove the working dir if its empty afterwards."><i class="fa fa-info-circle"></i></span>
+                        </td>
+                    </tr>
+                    </table>
                 </div>
             </div>
         </div>
@@ -75,7 +91,7 @@
 
         </div>
         <div class="col-md-2">
-            <h4>Status:                    {{info['status_color']|safe}}</h4>
+            <h4>Status:  {{info['status_color']|safe}}</h4>
             <h6>Started: {{info['started']}}</h6>
         </div>
         {% if info['status'] != 'done' and info['status'] != 'error' %}
@@ -189,9 +205,6 @@
 				<input type="checkbox" id="checkboxx" > Show buried residues 
 			</div>
 		    </div>
-		    <div class="col-md-5"> </div>
-                    <form id=pngform method=POST action="{{url_for('conv2png', jid=jid,format='png')}}"><input type=hidden name=inpchainp id=inpchainp><input type=hidden name='pngdata' id='pngdata'></form>
-                    <form id=svgform method=POST action="{{url_for('conv2png', jid=jid,format='svg')}}"><input type=hidden name=inpchains id=inpchains><input type=hidden name='svgdata' id='svgdata'></form>
 	</div>
 
 	<div class="row">
@@ -724,7 +737,7 @@ function hard_delete_job() {
 function stop_job() {
     if(!$.active)
         {$.ajax({
-            url: '{{url_for("kill_job", jid=jid)}}',
+            url: '{{url_for("add_job_to_db", jid=jid)}}',
             type: 'GET',
             async: true,
             contentType: 'plain/text',

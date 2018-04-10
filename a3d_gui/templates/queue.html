@@ -3,14 +3,7 @@
     <link rel="stylesheet" href="{{url_for('static', filename='css/jasny-bootstrap.min.css')}}">
 {% endblock %}
 {% block indexuniq %} <title> Aggrescan3D: Project manager</title> {% endblock %}
-{%block below_js%}
-    <script src="{{url_for('static', filename='js/jasny-bootstrap.min.js')}}"></script>
-    <script>
-            setInterval(function() { 
-                        window.location.reload();
-            }, 30000);
-    </script>
-{% endblock %}
+
 
 {% set page_n = page+1 %}
 {% set page_p = page-1 %}
@@ -18,6 +11,13 @@
 {% set displ_to = (page)*config['PAGINATION'] if (page)*config['PAGINATION']<total_rows else total_rows %}
 
 {% block body %}
+
+<form id="data" method="post" enctype="multipart/form-data">
+    <input name="file" type="file" id="file" />
+    <button>Submit</button>
+</form>
+
+
 <div class="container">
     <div class="row">
         <div class="col-md-12">
@@ -80,4 +80,37 @@
 
     </div>
 </div>
-{% endblock %} 
+{% endblock %}
+{%block below_js%}
+    <script src="{{url_for('static', filename='js/jasny-bootstrap.min.js')}}"></script>
+    <script>
+            setInterval(function() {
+                        window.location.reload();
+            }, 30000);
+
+$("form#data").submit(function(e) {
+    e.preventDefault();
+    var formData = new FormData(this);
+    formData.append('file',   $( '#file' )[0].files[0])
+    $.ajax({
+        url: '{{url_for("add_job_to_db")}}',
+        type: 'POST',
+        data: formData,
+        contentType: false,
+        cache: false,
+        processData: false,
+        success: function (response) {
+            alert(response)
+        },
+        error: function (error) {
+            alert(error.responseText);
+        },
+
+    });
+});
+    </script>
+{% endblock %}
+
+
+
+

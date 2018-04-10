@@ -7,6 +7,7 @@ from flask import Response, request, flash, redirect, url_for
 from a3d_gui import app
 from utils import query_db, status_color, sort_dict
 from job_handling import delete_files
+from os.path import join, abspath
 """
 Module intended for simple database operations for the Aggrescan3D standalone app
 CAUTION! Some of the functions here perform file deletion as well as process killing                        
@@ -71,11 +72,15 @@ def hard_delete_job(jid):
                         status=400, content_type="text/plain")
 
 
-
-
+@app.route('/_add_job/', methods=['POST'])
 def add_job_to_db():
     """Using a config file add a job to active database"""
-    pass
+    config_file = request.files['file']
+    for line in config_file.stream.readlines():
+        if "work_dir :" in line:
+            project_work_dir = line.split(":")[1].strip()
+    return Response("Couldn't add the job to the database.",
+                    status=400, content_type="text/plain")
 
 
 @app.route('/_change_status/<jid>', methods=['POST'])
