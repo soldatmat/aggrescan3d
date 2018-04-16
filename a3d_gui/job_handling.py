@@ -22,8 +22,7 @@ Should you chose to modify basic settings or job handling and db managing functi
 """
 
 _static_file_list = set(["A3D.csv", "output.pdb"])
-_dynamic_file_list = set(["CABSflex_rmsf.png", "CABSflex_rmsf.csv", "CABSflex_supe.png",
-                      "models.tar.gz", "stats.tar.gz", "averages"])
+_dynamic_file_list = set(["CABSflex_rmsf.png", "CABSflex_rmsf.csv", "averages"])
 _other_files = set(["Aggrescan.log", "Aggrescan.error", "input.pdb", "input.pdb.gz", "clip.webm", "models.tar.gz",
                     "stats.tar.gz", "config.ini", "output.pdb", "MutantEnergyDiff"])
 
@@ -84,6 +83,10 @@ def kill_job(jid):
     except psutil.TimeoutExpired as e:
         return Response("Coulnd't stop the job. %s" % str(e),
                         status="400", content_type="plain/text")
+    except ValueError as e:
+        return Response("Can't kill this job. "
+                        "Most likely this job was started manually and can't be stopped by this interface",
+                        status="400", content_type="plain/text")
 
 
 @app.route('/_kill_delete_job/<jid>', methods=['GET'])
@@ -123,6 +126,8 @@ def is_running(proc_pid):
             return True
         return False
     except psutil.Error:
+        return False
+    except ValueError:  # for negative pids on added jobs
         return False
 
 
@@ -178,6 +183,8 @@ def prepare_files(working_dir):
         os.chdir(working_dir)
         with tarfile.open("models.tar.gz", 'r:gz') as tar:
             tar.extractall()
+    except IOError:
+        pass  # models are not present in the folder, this can happen shouldn't be an issue
     finally:
         os.chdir(curr_dir)
 
@@ -227,7 +234,6 @@ def kill_proc_tree(pid, sig=signal.SIGTERM, include_parent=True,
         raise RuntimeError("I refuse to kill myself")
     parent = psutil.Process(pid)
     children = parent.children(recursive=True)
-    print parent, children
     if include_parent:
         children.append(parent)
     for p in children:

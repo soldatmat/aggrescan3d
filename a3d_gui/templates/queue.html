@@ -1,6 +1,7 @@
 {% extends "index.html" %}
 {% block header %}
     <link rel="stylesheet" href="{{url_for('static', filename='css/jasny-bootstrap.min.css')}}">
+
 {% endblock %}
 {% block indexuniq %} <title> Aggrescan3D: Project manager</title> {% endblock %}
 
@@ -12,13 +13,41 @@
 
 {% block body %}
 
-<form id="data" method="post" enctype="multipart/form-data">
-    <input name="file" type="file" id="file" />
-    <button>Submit</button>
-</form>
 
 
 <div class="container">
+    <div class="row" style="display: flex;align-items: center">
+        <div class="container col-lg-8">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Add a project
+                            <span data-toggle="tooltip" rel='tooltip' data-placement="right" title="Select a config.ini file in a directory containing Aggrescan3D files."><i class="fa fa-question-circle"></i></span>
+                        </th>
+                        <th>Choose a project name
+                            <span data-toggle="tooltip" rel='tooltip' data-placement="right" title="Enter a name under which this job will be displayed here."><i class="fa fa-question-circle"></i></span>
+                        </th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tr>
+                    <td>
+                        <form id="data" method="post" enctype="multipart/form-data">
+                                <input name="file" type="file" id="file" />
+                    </td>
+                    <td>
+                        <input name="text" type="text" id="text" style="font-size:14pt" placeholder="Custom project name" />
+                    </td>
+                    <td>
+                        <button class="btn btn-default" value="Submit Button">Add project!</button>
+                    </td>
+
+                </tr>
+                </form>
+
+            </table>
+        </div>
+    </div>
     <div class="row">
         <div class="col-md-12">
             <div class="panel panel-primary">
@@ -92,6 +121,8 @@ $("form#data").submit(function(e) {
     e.preventDefault();
     var formData = new FormData(this);
     formData.append('file',   $( '#file' )[0].files[0])
+    formData.append('text',   $( '#text' )[0])
+
     $.ajax({
         url: '{{url_for("add_job_to_db")}}',
         type: 'POST',
@@ -100,7 +131,7 @@ $("form#data").submit(function(e) {
         cache: false,
         processData: false,
         success: function (response) {
-            alert(response)
+            window.location.replace(response)
         },
         error: function (error) {
             alert(error.responseText);

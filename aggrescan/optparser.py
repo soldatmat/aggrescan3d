@@ -38,141 +38,7 @@ class ExtendAction(argparse.Action):
 
 
 def parse(options):
-    parser = argparse.ArgumentParser(
-        description ='Aggrescan 3D standalone application. Please read and run configReadme.ini to test if the program works.')
-    parser.register('action', 'extend', ExtendAction)
-
-    parser.add_argument('-c',
-                        '--config_file',
-                        metavar='',
-                        type=str,
-                        help='''Input file with specified config options. One can specify a config file and some additional flags
-                            Command line options have priority over config file. 
-                            For further help on creating config files please refer to configReadme.ini''')
-
-    parser.add_argument('-i',
-                        '--protein',
-                        metavar='',
-                        type=str,
-                        help='Input pdb code or a path to file on which the simulation is performed')
-
-    parser.add_argument('-d',
-                        '--dynamic',
-                        default=False,
-                        action='store_true',
-                        help='Use the dynamic module for the simulation. '
-                             'CABS flex will be used to perform a protein dynamics simulation '
-                             'If CABS is not installed but present in the filesystem use --cabs_dir to provide a path to its location '
-                             '--cabs_config can be used to provide a CABS config file '
-                             '--n_models can be used to decide how many models will be taken into further calculations')
-
-    parser.add_argument('-m',
-                        '--mutate',
-                        metavar='',
-                        default='',
-                        type=str,
-                        nargs='+',
-                        action='extend',
-                        help="""Provide a residue mutation. This option can be used multiple times to provide multiple mutations.
-                                The format is: <Old residue><New residue><Residue number><Chain ID> 
-                                For example: MW1A to change the first residue of chain A from methionine to tyrosine.
-                                Please note that this option requires FoldX usage.""")
-
-    parser.add_argument('-dist',
-                        '--distance',
-                        metavar='',
-                        default=10,
-                        type=int,
-                        help='Distance cutoff for naccess calculations. Default: 10' )
-
-    parser.add_argument('-w',
-                        '--work_dir',
-                        metavar='',
-                        default=getcwd(),
-                        type=str,
-                        help="Sets the directory in which the simulation is performed")
-
-    parser.add_argument('--cabs_dir',
-                        metavar='',
-                        default='',
-                        type=str,
-                        help="If used CABS will be run from the provided directory. Should be used when CABS is not installed"
-                             "or one wants to use a specific CABS version for the dynamic simulations")
-
-    parser.add_argument('--cabs_config',
-                        metavar='',
-                        default='',
-                        type=str,
-                        help="If used CABS will be run with selected config file. "
-                             "Aggrescan will not parse the config in any way so its up to the user to supply a working config file."
-                             "For debugging purposes use verboisty 3 or higher, "
-                             "CABS simulation log will be then kept, see the CABSlog file for details on what went wrong with the CABS run."
-                             "Few caveats include:"
-                             "CABS work-dir should not be used"
-                             "if --n_models is used it will overwrite --clustering-medoids in the config file specified by this option"
-                             "CABS input option will be overwritten"
-                             "--aa-rebuild and --remote will be specified by default")
-
-    parser.add_argument('--n_models',
-                        metavar='',
-                        default=12,
-                        type=int,
-                        help='Sets the number of models CABS will generate in the dynamic analysis.'
-                             'This option will overwrite cabs config file if you chose both options'
-                             ' '
-                        )
-
-    parser.add_argument('-r',
-                        '--remote',
-                        default=False,
-                        action="store_true",
-                        help='Automatically redirects output to a Agglog file created in the working directory,' 
-                             'turns off log coloring. Piping standard error will not work with this option.' 
-                             'If a log file already exists it will be appended to.')
-
-    parser.add_argument('-ow',
-                        '--overwrite',
-                        default=False,
-                        action='store_true',
-                        help="""If the working directory already exists and contains an output.pdb file 
-                        this will stop the program to prevent overwriting possible results that might be there""")
-
-    parser.add_argument('-f',
-                        '--foldx',
-                        metavar='',
-                        type=str,
-                        help="""The program will attempt to run foldX on the provided pdb file or code 
-                                using the path provided in this option.""")
-
-    parser.add_argument('-v',
-                        '--verbose',
-                        metavar='',
-                        default=2,
-                        type=int,
-                        help="""Sets the verbosity of the program 
-                                0 for silent mode (only critical messages) and 4 for maximum verbosity. 
-                                Verbosity level 3 might raise some Exceptions that would otherwise only be logged as critical messages""")
-
-    parser.add_argument('-ch',
-                        '--chain',
-                        metavar='',
-                        default='',
-                        type=str,
-                        help="""Currently not implemented""")
-    parser.add_argument('-mov',
-                        '--movie',
-                        metavar='',
-                        default='',
-                        type=str,
-                        help="""Create a short movie of the result protein. Available formats: mp4, webm
-                                Usage: -m mp4
-                                Please note pymol and avconv are used and need to be installed for this option to work""")
-    parser.add_argument('-n',
-                        '--naccess',
-                        default=False,
-                        action='store_true',
-                        help="""Probably temporary - run the simulation with naccess instead of freeSasa""")
-
+    parser = get_parser_object()
     read = parser.parse_args(options)
     data, mut = [], []
     if read.config_file:
@@ -272,7 +138,6 @@ def parse_config_file(filename):
 
     except IOError:
         raise logger.InputError("Could not load the file %s" % path)
-
     return parsed, to_mutate
 
 
@@ -285,6 +150,144 @@ def save_config_file(config, work_dir):
         elif argValue and (argName in _shorts.keys() or argName in _shorts.values()):
             tmp += "%s : %s\n" % (argName, argValue)
     logger.to_file(filename=join(work_dir, "config.ini"), content=tmp)
+
+
+def get_parser_object():
+    parser = argparse.ArgumentParser(
+        description='Aggrescan 3D standalone application. Please read and run configReadme.ini to test if the program works.')
+    parser.register('action', 'extend', ExtendAction)
+
+    parser.add_argument('-c',
+                        '--config_file',
+                        metavar='',
+                        type=str,
+                        help='''Input file with specified config options. One can specify a config file and some additional flags
+                             Command line options have priority over config file. 
+                             For further help on creating config files please refer to configReadme.ini''')
+
+    parser.add_argument('-i',
+                        '--protein',
+                        metavar='',
+                        type=str,
+                        help='Input pdb code or a path to file on which the simulation is performed')
+
+    parser.add_argument('-d',
+                        '--dynamic',
+                        default=False,
+                        action='store_true',
+                        help='Use the dynamic module for the simulation. '
+                             'CABS flex will be used to perform a protein dynamics simulation '
+                             'If CABS is not installed but present in the filesystem use --cabs_dir to provide a path to its location '
+                             '--cabs_config can be used to provide a CABS config file '
+                             '--n_models can be used to decide how many models will be taken into further calculations')
+
+    parser.add_argument('-m',
+                        '--mutate',
+                        metavar='',
+                        default='',
+                        type=str,
+                        nargs='+',
+                        action='extend',
+                        help="""Provide a residue mutation. This option can be used multiple times to provide multiple mutations.
+                                 The format is: <Old residue><New residue><Residue number><Chain ID> 
+                                 For example: MW1A to change the first residue of chain A from methionine to tyrosine.
+                                 Please note that this option requires FoldX usage.""")
+
+    parser.add_argument('-dist',
+                        '--distance',
+                        metavar='',
+                        default=10,
+                        type=int,
+                        help='Distance cutoff for naccess calculations. Default: 10')
+
+    parser.add_argument('-w',
+                        '--work_dir',
+                        metavar='',
+                        default=getcwd(),
+                        type=str,
+                        help="Sets the directory in which the simulation is performed")
+
+    parser.add_argument('--cabs_dir',
+                        metavar='',
+                        default='',
+                        type=str,
+                        help="If used CABS will be run from the provided directory. Should be used when CABS is not installed"
+                             "or one wants to use a specific CABS version for the dynamic simulations")
+
+    parser.add_argument('--cabs_config',
+                        metavar='',
+                        default='',
+                        type=str,
+                        help="If used CABS will be run with selected config file. "
+                             "Aggrescan will not parse the config in any way so its up to the user to supply a working config file."
+                             "For debugging purposes use verboisty 3 or higher, "
+                             "CABS simulation log will be then kept, see the CABSlog file for details on what went wrong with the CABS run."
+                             "Few caveats include:"
+                             "CABS work-dir should not be used"
+                             "if --n_models is used it will overwrite --clustering-medoids in the config file specified by this option"
+                             "CABS input option will be overwritten"
+                             "--aa-rebuild and --remote will be specified by default")
+
+    parser.add_argument('--n_models',
+                        metavar='',
+                        default=12,
+                        type=int,
+                        help='Sets the number of models CABS will generate in the dynamic analysis.'
+                             'This option will overwrite cabs config file if you chose both options'
+                             ' '
+                        )
+
+    parser.add_argument('-r',
+                        '--remote',
+                        default=False,
+                        action="store_true",
+                        help='Automatically redirects output to a Agglog file created in the working directory,'
+                             'turns off log coloring. Piping standard error will not work with this option.'
+                             'If a log file already exists it will be appended to.')
+
+    parser.add_argument('-ow',
+                        '--overwrite',
+                        default=False,
+                        action='store_true',
+                        help="""If the working directory already exists and contains an output.pdb file 
+                         this will stop the program to prevent overwriting possible results that might be there""")
+
+    parser.add_argument('-f',
+                        '--foldx',
+                        metavar='',
+                        type=str,
+                        help="""The program will attempt to run foldX on the provided pdb file or code 
+                                 using the path provided in this option.""")
+
+    parser.add_argument('-v',
+                        '--verbose',
+                        metavar='',
+                        default=2,
+                        type=int,
+                        help="""Sets the verbosity of the program 
+                                 0 for silent mode (only critical messages) and 4 for maximum verbosity. 
+                                 Verbosity level 3 might raise some Exceptions that would otherwise only be logged as critical messages""")
+
+    parser.add_argument('-ch',
+                        '--chain',
+                        metavar='',
+                        default='',
+                        type=str,
+                        help="""Currently not implemented""")
+    parser.add_argument('-mov',
+                        '--movie',
+                        metavar='',
+                        default='',
+                        type=str,
+                        help="""Create a short movie of the result protein. Available formats: mp4, webm
+                                 Usage: -m mp4
+                                 Please note pymol and avconv are used and need to be installed for this option to work""")
+    parser.add_argument('-n',
+                        '--naccess',
+                        default=False,
+                        action='store_true',
+                        help="""Probably temporary - run the simulation with naccess instead of freeSasa""")
+    return parser
 
 
 def _parse_mut(mutation_list):

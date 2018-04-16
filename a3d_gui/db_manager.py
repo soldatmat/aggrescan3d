@@ -5,9 +5,11 @@ import sqlite3
 from wtforms.validators import ValidationError
 from flask import Response, request, flash, redirect, url_for
 from a3d_gui import app
-from utils import query_db, status_color, sort_dict
-from job_handling import delete_files
-from os.path import join, abspath
+from utils import query_db, unique_id
+from job_handling import delete_files, check_jobs
+from create_config import reverse_config
+from os.path import join, abspath, isfile
+from a3dflex_modules.parsePDB import PdbParser
 """
 Module intended for simple database operations for the Aggrescan3D standalone app
 CAUTION! Some of the functions here perform file deletion as well as process killing                        
@@ -79,8 +81,42 @@ def add_job_to_db():
     for line in config_file.stream.readlines():
         if "work_dir :" in line:
             project_work_dir = line.split(":")[1].strip()
-    return Response("Couldn't add the job to the database.",
-                    status=400, content_type="text/plain")
+    try:
+        options, mutation = reverse_config(join(project_work_dir, "config.ini"))    # relies on ag3d automatic saving of parsed config
+    except UnboundLocalError:
+        return Response("This file doesn't contain a working dir field which is necessary. "
+                        "Please select a valid config.ini file.",
+                        status=400, content_type="text/plain")
+    jid = unique_id()
+    if not isfile(join(project_work_dir, "input.pdb")) and not isfile(join(project_work_dir, "tmp", "input.pdb")):
+        return Response("This project has probably just started and some important files (input.pdb) "
+                        "are not yet created. Or have been deleted since. If its the former try again in a second.",
+                        status=400, content_type="text/plain")
+    project_name = request.form['text'] or "Custom project"
+    mutate = 1 if mutation else 0
+    dynamic = 1 if options['dynamic'] else 0
+    foldx = 1 if options['foldx'] else 0
+    query_db("INSERT INTO user_queue (jid, project_name, working_dir, pid)\
+            VALUES(?,?,?,?)",
+             [jid, project_name, project_work_dir, -100], insert=True)  # -100 should never be a valid pid
+    query_db("INSERT INTO project_details (jid, dynamic, mutate, distance, foldx) \
+             VALUES(?,?,?,?,?)",
+             [jid, dynamic, mutate, options['distance'],  foldx], insert=True)
+    try:
+        with open(get_filepath(jid, "input.pdb"), 'r') as f:
+            p = PdbParser(f, options['chain'])
+    except IOError:
+        with open(join(project_work_dir, "tmp", "input.pdb"), 'r') as f:
+            p = PdbParser(f, options['chain'])
+    input_seq = p.getSequence()
+    chain_numbering = p.getChainIdxResname()
+    if not options['chain']:
+        chains = p.getChains()
+    query_db("UPDATE project_details SET chains=?, chain_sequence=?, chain_numbering=? WHERE jid=?",
+             ["".join(chains), input_seq, chain_numbering, jid], insert=True)
+
+    check_jobs(jid)
+    return url_for('job_status', jid=jid)
 
 
 @app.route('/_change_status/<jid>', methods=['POST'])
@@ -94,3 +130,7 @@ def change_job_status(jid):
         return Response("Query failed! Error: %s" % str(e), status=400, content_type="text/plain")
 
 
+def get_filepath(jid, filename):
+    data_dir = query_db("SELECT working_dir FROM user_queue WHERE \
+            jid=?", [jid], one=True)[0]
+    return join(data_dir, filename)

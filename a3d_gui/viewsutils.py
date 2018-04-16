@@ -7,6 +7,7 @@ import os
 import re
 from wand.image import Image
 from utils import query_db
+from db_manager import get_filepath
 
 
 @app.teardown_appcontext
@@ -33,8 +34,7 @@ def page_error(error):
 @app.route('/compute_static/<jobid>/a3d.csv')
 def compute_static_a3dtable(jobid):
     o = ""
-    with open(os.path.join(app.config['USERJOB_DIRECTORY'], jobid,
-                           "A3D.csv")) as fw:
+    with open(get_filepath(jobid, "A3D.csv")) as fw:
         for line in fw:
             line = line.replace("chain", "ch")
             line = line.replace("residue_name", "resn")

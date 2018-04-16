@@ -8,7 +8,7 @@ import sqlite3
 from flask import g
 from a3d_gui import app
 from collections import OrderedDict
-
+from os.path import join
 
 def gunzip(filename):
     gunzipped = ".".join(filename.split(".")[:-1])
@@ -147,3 +147,5 @@ def parse_out(q):
 
         out.append(l)
     return out
+
+

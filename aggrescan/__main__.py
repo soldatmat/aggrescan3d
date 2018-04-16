@@ -18,11 +18,13 @@ def _cleanup(aggrescan_job_instance):
             shutil.rmtree(aggrescan_job_instance.get_tempdir(),ignore_errors=True)
             logger.log_file(module_name=_name, msg="Removing temporary files")
         else:
-            logger.log_file(module_name=_name, msg="Verbosity higher than 3 - temporary files kept in %s" % aggrescan_job_instance.get_tempdir())
+            logger.log_file(module_name=_name,
+                            msg="Verbosity higher than 3 - temporary files kept in %s"
+                                % aggrescan_job_instance.get_tempdir())
     except AttributeError:
         pass
 
-
+# TODO Since log is now opened and closed constantly is this whole struggle to close it necessary?
 def run_program():
     try:
         a = "dummy"  # to avoid cleanup on empty instances

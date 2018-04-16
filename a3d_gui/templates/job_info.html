@@ -349,13 +349,14 @@
                         by CABS-flex method, models are numbered from 0 to 11) and the input model.
                         Their A3D scores are provided below in the table. <br>
                         The right panel presents comparison of the most aggregation prone model (with the highest A3D score, {{info['table']['avg']|round(4)}} in this case) with the input model
-                        (the most aggregation prone model in blue, input in red) and RMSF plot which shows the extent of residue fluctuations in Angstroms (predicted by CABS-flex. </a>).
+                        (the most aggregation prone model in blue, input in red) and RMSF plot which shows the extent of residue fluctuations in Angstroms (predicted by CABS-flex</a>).
                         </p>
                     </div>
                 </div>
               </div>
           </div>
           <div class="row">
+              {% if info['model_files'] == 'ok' %}
               <div class="col-md-5">
                   <table class="table-condensed table">
                     <tr>
@@ -385,6 +386,32 @@
              <div class="col-md-6">
                 <img width=100% src="{{url_for('ustatic', jobid=jid, filename='CABSflex_rmsf.png')}}" class="im g-responsive">
              </div>
+              {% else %}
+                               <h2><p style="color:red;padding-left: 12px" ><strong>
+                                Models were not found for this run. Use verbosity 2 or higher to save models when running Aggrescan3D from command line.
+          </strong></h2></p>
+                <div class="col-md-5">
+                  <table class="table-condensed table">
+                    <tr>
+                        <td><h5><strong>Model</strong></h5></td>
+                        <td><h5><strong>Average A3D Score</strong></h5></td>
+                    </tr>
+                    {% for model in info['avg_scores'] %}
+                        <tr>
+                            <td>{{model.split(".")[0]}}</td>
+                            <td>{{info['avg_scores'][model]}}</td>
+                        </tr>
+                    {% endfor %}
+                  </table>
+                  &nbsp;
+              </div>
+              <div class="col-md-7">
+                    <img width=100% src="{{url_for('ustatic', jobid=jid, filename='CABSflex_rmsf.png')}}" class="img-responsive">
+                    <img width=100% src="{{url_for('ustatic', jobid=jid, filename='CABSflex_supe.png')}}" class="img-responsive">
+              </div>
+          </div>
+
+              {% endif %}
           </div>
       </div>
   </div> <!-- dynamic end -->
@@ -737,7 +764,7 @@ function hard_delete_job() {
 function stop_job() {
     if(!$.active)
         {$.ajax({
-            url: '{{url_for("add_job_to_db", jid=jid)}}',
+            url: '{{url_for("kill_job", jid=jid)}}',
             type: 'GET',
             async: true,
             contentType: 'plain/text',

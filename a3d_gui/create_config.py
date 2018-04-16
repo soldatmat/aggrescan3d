@@ -3,9 +3,11 @@ import json
 import re
 import numpy as np
 from os.path import join
+from glob import glob
 from utils import query_db, status_color, sort_dict
 from a3d_gui import app
 from collections import OrderedDict
+from aggrescan.optparser import parse_config_file, get_parser_object, _parse_mut
 
 
 def generate_config(jid):
@@ -42,18 +44,19 @@ def generate_config(jid):
                 _write(f, "m = %s" % entry)
 
 
-def reverse_config(working_dir, config='config.ini'):
-    # Start with default settings that then get updated if they are specified in the config file
-    out_data = {'remote' : True,
-                'mutate' : False,
-                'dynamic' : False,
-                'foldx' : False,
-                'distance' : 10,
-                'jid' : None,
-                'name': working_dir}
-    with open(join(working_dir, config), 'r') as f:
-        pass
-
+def reverse_config(filepath):
+    argv, mutations = parse_config_file(filepath)
+    parser = get_parser_object()
+    options = parser.parse_args(argv)
+    mutations = _parse_mut(mutations)
+    final_options = {
+        'dynamic': options.dynamic,
+        'distance': options.distance,
+        'chain': options.chain,
+        "foldx": options.foldx,
+    }
+    print final_options, mutations
+    return final_options, mutations
 
 
 def prepare_data(jid):
@@ -85,25 +88,17 @@ def prepare_data(jid):
     else:
         project_info['foldx'] = "No"
 
-    # if basic_info['status'] == 'error':
-    #     try:
-    #         with open(os.path.join(app.config['USERJOB_DIRECTORY'], jid, "Aggrescan.error")) as f:
-    #             system_info['error'] = f.read()
-    #     except IOError:
-    #         system_info['error'] = "Internal server error occurred while trying to process this job. \n" \
-    #                                "Please do let us know and we will try to fix the bug asap. \n" \
-    #                                "Thank you and sorry for the inconvenience."
     avg_scores = ''
     a3d_table = []
     a3dtable = ''
     chains = set()
     models = ["input.pdb"]
-    models.extend(["model_%s.pdb" % str(i) for i in range(0, 12)])
+    models.extend(["model_%s.pdb" % str(i) for i in range(12)])
     project_info['models'] = models
     project_info['error'] = ''
     project_info['table'] = ''
     project_info['avg_scores'] = ''
-    project_info['chains'] = system_info['chains']
+    project_info['chains'] = system_info['chains'] or ""
     project_info['distance'] = system_info['distance']
     project_info['chain_sequence'] = system_info['chain_sequence']
     project_info['project_name'] = basic_info['project_name']
@@ -113,6 +108,12 @@ def prepare_data(jid):
     project_info['mutt_energy_diff'] = system_info['mutt_energy_diff']
     if system_info['dynamic'] == 1:
         project_info['dynamic'] = True
+        pdb_in_dir = set([os.path.basename(i) for i in glob(join(basic_info['working_dir'], "*.pdb"))])
+        models = set(models)
+        if len(models-pdb_in_dir) > 0:
+            project_info['model_files'] = 'missing'
+        else:
+            project_info['model_files'] = 'ok'
     else:
         project_info['dynamic'] = False
     if project_info['status'] == 'done':
@@ -135,14 +136,11 @@ def prepare_data(jid):
                 resname = row[3]
                 v = float(row[4])
                 dat.append(v)
-
-                #if abs(v) > 1e-10:
                 a3d_table.append((residx, resname, chain, "%01.4f" % (v)))
             min3d = min(dat)
             max3d = max(dat)
             sum3d = np.sum(dat)
             avg3d = sum3d/len(dat)
-
             a3dtable = {'min': min3d, 'avg': avg3d, 'max': max3d,
                         'sum': sum3d, 'tab': a3d_table}
             project_info['table'] = a3dtable
@@ -154,5 +152,7 @@ def _write(obj, text):
     obj.write("\n")
 
 
-
+def _parse_mut(mut_list):
+    """Necessary for now as those come as a list of dicts and the db needs a simple string"""
+    return ["%s%s%s%s" % (i['oldres'], i['newres'], i['idx'], i['chain']) for i in mut_list]
 

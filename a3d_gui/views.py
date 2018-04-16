@@ -131,7 +131,7 @@ def job_status(jid):
     except IOError as e:
         flash("Your job tried to access files that don't exists. Perhaps a job with status done had its files removed? "
               "Or you tried to set done on a job that misses aggrescan files.  "
-                "Changed status to error.")
+              "Changed status to error.")
         flash("Your error: %s" % str(e))
         query_db("UPDATE user_queue SET status='error'\
                   WHERE jid=?", [jid], insert=True)
@@ -220,11 +220,9 @@ def get_job_status(jid):
             response['log'] = f.read()
         if (details['status'] != 'done' and details['status'] != 'error') and check_jobs(details['jid']):
             response['reload'] = True
-
-        return jsonify(**response)
     except IOError:
-        return Response("Couldn't open the log for simulation at %s" % os.path.join(details['working_dir'], "Aggrescan.log"),
-                        status=400, content_type="text/plain")
+        response['log'] = "Couldn't open the log for simulation at %s" % os.path.join(details['working_dir'], "Aggrescan.log")
+    return jsonify(**response)
 
 
 @app.route('/index', methods=['GET', 'POST'])

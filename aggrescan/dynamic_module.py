@@ -126,7 +126,7 @@ def _cleanup_files(work_dir="", cabs_dir="", input_pdb="", top="", clean=True):
         shutil.copyfile(join(work_dir, "models", top.strip()), join(work_dir, "folded.pdb"))
         shutil.copyfile(join(cabs_dir, "output_pdbs", "averages"), "averages")
 
-    if logger.get_log_level() >= 3 and clean:
+    if logger.get_log_level() >= 2 and clean:
         logger.log_file(module_name="CABS",
                         msg="Saving top CABS models as %s" % "models.tar.gz")
         with tarfile.open(join(work_dir, "models.tar.gz"), "w:gz") as tar:
