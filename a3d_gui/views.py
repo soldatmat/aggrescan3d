@@ -123,7 +123,7 @@ def add_init_data_to_db(form):
 
     return jid, dest_directory
 
-
+# TODO Loading models causes some sort of memory leak
 @app.route('/job/<jid>/')
 def job_status(jid):
     try:

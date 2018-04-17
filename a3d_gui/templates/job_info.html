@@ -368,7 +368,7 @@
                         <tr>
                             <td>{{model.split(".")[0]}}</td>
                             <td>{{info['avg_scores'][model]}}</td>
-                            <td><a class="btn btn-success" id="{{model}}" onclick="load_cabs_3dmol(this)" data-filename="{{url_for('ustatic', filename=model, jobid=jid)}}"><i class="fa fa-eye"></i> View in 3Dmol</a>
+                            <td><a class="btn btn-success" id="{{model.split('.')[0]}}" onclick="load_cabs_3dmol(this)" data-filename="{{url_for('ustatic', filename=model, jobid=jid)}}"><i class="fa fa-eye"></i> View in 3Dmol</a>
 </td>
                         </tr>
                     {% endfor %}
@@ -577,7 +577,6 @@ function load3Dmol(o) {
 function load_cabs_3dmol(o) {
      // $('#cabs_model_viewer').empty();
     var file = o.dataset.filename;
-
     var colorByScore = function(atom) {
         if (atom.b > 0) {
             if (atom.b < 0.5) {
@@ -673,6 +672,7 @@ function tog() {
 function dummmy(){
     $('#3Dmol').trigger('click');
 }
+
 
 var current_log = '';
 
@@ -815,17 +815,23 @@ function rerun_job() {
 }
 
 
-
+ function click_highest_model(){
+    var id = "{{info['avg_scores'].keys()[0].split('.')[0]}}";
+    $('#'+id).trigger('click');
+}
 
 $(document).ready( function() {
     $("[rel=tooltip]").tooltip();
     var chv = $('#menu option:selected').text();
     $('#inpchains').val(chv);
     $('#inpchainp').val(chv);
-    refresh_status()
+    refresh_status();
      setInterval(function () {
          refresh_status()
     },1000);
+
+    click_highest_model();
+
 $.fn.dataTable.ext.search.push(
     function( settings, data, dataIndex ) {
         var min = parseInt( $('#min').val(), 10 );
