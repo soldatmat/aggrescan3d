@@ -106,6 +106,14 @@ div.botinfo {
     margin-bottom:10px;
 }
 
+
+.current_model {
+    background-color: #bee5eb;
+}
+
+.not_current {
+    background-color: #ffffff;
+}
 /*
 body {
 background: url(/static/img/bg.jpg) no-repeat center center fixed; 

@@ -21410,7 +21410,6 @@ $3Dmol.GLModel = (function() {
         this.selectedAtoms = function(sel, from) {
             var ret = [];
             sel = sel || {};
-
             if (!from) from = atoms;
             var aLength = from.length;
             for ( var i = 0; i < aLength; i++) {
@@ -21420,7 +21419,6 @@ $3Dmol.GLModel = (function() {
                         ret.push(atom);
                 }
             }
-
             // expand selection by some distance
             if (sel.hasOwnProperty("expand")) {
 
@@ -21507,7 +21505,6 @@ $3Dmol.GLModel = (function() {
                     }   
                 }
             }
-
             return ret;
         };
 
@@ -22014,7 +22011,7 @@ $3Dmol.GLModel = (function() {
         }
         
         this.show = function() {
-            hidden = false;
+            hidden = false
             if(renderedMolObj) renderedMolObj.setVisible(true);
             if(molObj) molObj.setVisible(true);
         }
@@ -22028,7 +22025,8 @@ $3Dmol.GLModel = (function() {
          * @param {$3Dmol.GLViewer} viewer
          */
         this.addResLabels = function(sel, viewer, style) {
-            var atoms = this.selectedAtoms(sel, atoms);
+            // var atoms = this.selectedAtoms(sel, atoms);  CHANGED MANUALLY
+            var atoms = sel;
             var bylabel = {}
             //collect by chain:resn:resi
             for(var i = 0; i < atoms.length; i++) {
@@ -24182,7 +24180,7 @@ $3Dmol.GLViewer = (function() {
          * 
          */
         this.pngURI = function() {
-            return $('canvas',container)[0].toDataURL('image/png');
+            return $('canvas',container)[0].toDataURL('image/jpeg');
         }
     /**
          * Set the duration of the hover delay
@@ -27014,7 +27012,7 @@ $3Dmol.GLViewer = (function() {
                     };
                 }
 
-                var sync = !!($3Dmol.syncSurface);
+                var sync = true;
                 if (sync) { // don't use worker, still break up for memory purposes
 
                     // to keep the browser from locking up, call through setTimeout

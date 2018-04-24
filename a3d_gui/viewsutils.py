@@ -2,12 +2,13 @@
 # -*- coding: utf-8 -*-
 
 from a3d_gui import app
-from flask import render_template, g, request, Response, send_from_directory, abort
+from flask import render_template, g, request, Response, send_from_directory, abort, flash
 import os
-import re
+from StringIO import StringIO
 from wand.image import Image
 from utils import query_db
 from db_manager import get_filepath
+import base64
 
 
 @app.teardown_appcontext
@@ -64,6 +65,22 @@ def ustatic(jobid, filename):
         return send_from_directory(data_dir, filename)
     else:
         abort(404)
+
+
+@app.route('/serve_picture/<jobid>', methods=['POST'])
+def save_uri(jobid):
+    try:
+        picture = request.json['file_content'].split(',')[1]
+        filename = request.json['filename']
+        while os.path.isfile(os.path.join(app.config['PICTURES'], filename)):
+            filename = filename.split(".")[0] + "_1" + "." +  filename.split(".")[-1]   # Prevent overwriting
+        with open(os.path.join(app.config['PICTURES'], filename), 'wb') as f:
+            f.write(picture.decode('base64'))
+        # TODO let the user know + let him click the picture/link to see it
+        flash("File %s saved." % filename, "info")
+        return Response("AAAA", status=200, mimetype='text/csv')
+    except Exception as e:
+        return Response("Something went wrong! Python error: %s" % str(e), status=400, mimetype='text/csv')
 
 
 @app.route('/favicon.ico')

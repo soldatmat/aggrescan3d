@@ -12,7 +12,6 @@
         var table="";
     </script>
     <script type="text/javascript" src="{{url_for('static', filename='js/d3.min.js')}}"></script>
-
     {% endblock %}
 
 {% block body %}
@@ -33,7 +32,6 @@
     {% endif %}
   {% endif %}
 </ul>
-
 <!-- Tab panes -->
 <div class="tab-content">
 
@@ -365,7 +363,7 @@
                         <td></td>
                     </tr>
                     {% for model in info['avg_scores'] %}
-                        <tr>
+                        <tr name="row_{{model.split('.')[0]}}" class="not_current">
                             <td>{{model.split(".")[0]}}</td>
                             <td>{{info['avg_scores'][model]}}</td>
                             <td><a class="btn btn-success" id="{{model.split('.')[0]}}" onclick="load_cabs_3dmol(this)" data-filename="{{url_for('ustatic', filename=model, jobid=jid)}}"><i class="fa fa-eye"></i> View in 3Dmol</a>
@@ -376,7 +374,17 @@
                   &nbsp;
               </div>
               <div class="col-md-7">
-                  <div id="cabs_model_viewer"></div>
+                  <div class="row">
+                    <div id="cabs_model_viewer"></div>
+                  </div>
+                  <div class="row">
+                        <form id="data" method="post" enctype="multipart/form-data">
+                        <input name="text" type="text" id="text" maxlength="30" size="15" style="font-size:14pt" placeholder="Custom snapshot name" value="{{'%s' % (info['project_name'][:6])}}"/>
+                             <button class="btn btn-success" id="download_pic"  value="Submit Button"><i class="fa fa-eye"></i>Take snapshot</button>
+                        </form>
+                    <button class="btn btn-success" id="show_labels" onclick="showLabels()"><i class="fa fa-eye"></i>Show labels</button>
+
+                  </div>
               </div>
           </div>
           <div class="row">
@@ -470,6 +478,7 @@
 <script src="{{url_for('static', filename='js/jquery.dataTables.min.js')}}"></script>
 <!-- 3DMol without jQuery -->
 <script src="{{url_for('static', filename='js/3Dmol-nojquery.js')}}"></script>
+
 <script>
 
 
@@ -510,7 +519,6 @@ function loadVideo(o) {
 
 
 function load3Dmol(o) {
-     $('#3Dmol-viewer').empty();
     var file = o.dataset.filename;
 
     var colorByScore = function(atom) {
@@ -553,8 +561,6 @@ function load3Dmol(o) {
 
     $('#3Dmol-viewer').height(640).width(740);
     viewer = $3Dmol.createViewer($('#3Dmol-viewer'))
-
-
     $.get(file, null, function (data) {
         viewer.clear();
         viewer.addAsOneMolecule(data, "pdb");
@@ -574,67 +580,7 @@ function load3Dmol(o) {
     });
 }
 
-function load_cabs_3dmol(o) {
-     // $('#cabs_model_viewer').empty();
-    var file = o.dataset.filename;
-    var colorByScore = function(atom) {
-        if (atom.b > 0) {
-            if (atom.b < 0.5) {
-                return "#FF9999";
-            }
-            else if (atom.b < 1) {
-                return "#FF6666";
-            }
-            else if (atom.b < 1.5) {
-                return "#FF3333";
-            }
-            else {
-                return "#FF0000";
-            }
-        }
 
-        else if (atom.b < -0.5) {
-            if (atom.b > -1) {
-                return "#CCCCFF";
-            }
-            else if (atom.b > -1.5) {
-                 return "#9999FF";
-            }
-            else if (atom.b > -2) {
-                return "#6666FF";
-            }
-            else if (atom.b > -2.5) {
-                return "#3333FF";
-            }
-            else {
-                return "#0000FF";
-            }
-        }
-        else {
-            return "#FFFFFF";
-        }
-                  };
-
-    if (viewer_2.length == 0) {
-        $('#cabs_model_viewer').height(590).width(650);
-        viewer_2 = $3Dmol.createViewer($('#cabs_model_viewer'))
-    } else {
-        $('#cabs_model_viewer').css('width', "100%").css('padding-right', '0px')
-    }
-
-
-    $.get(file, null, function (data) {
-        viewer_2.clear();
-        viewer_2.addAsOneMolecule(data, "pdb")
-        viewer_2.addSurface($3Dmol.SurfaceType.VDW,
-            {opacity:1.0,
-                voldata: data,
-                colorfunc: colorByScore
-            });
-        viewer_2.zoomTo();
-        viewer_2.render();
-    });
-}
 
 function changeAnimation() {
     $('#animation_btn').empty();
@@ -658,16 +604,7 @@ function dT() {
       $(window).resize();
     }, 300);
 }
-function tog() {
-    $('.hid').each(function(i) {
-        if ($(this).is(':visible')) {
-            $(this).hide();
-        } else {
-            $(this).show();
-        }
 
-    });
-}
 
 function dummmy(){
     $('#3Dmol').trigger('click');
@@ -820,6 +757,132 @@ function rerun_job() {
     $('#'+id).trigger('click');
 }
 
+
+function load_cabs_3dmol(o) {
+    var file = o.dataset.filename;
+    var colorByScore = function(atom) {
+        if (atom.b > 0) {
+            if (atom.b < 0.5) {
+                return "#FF9999";
+            }
+            else if (atom.b < 1) {
+                return "#FF6666";
+            }
+            else if (atom.b < 1.5) {
+                return "#FF3333";
+            }
+            else {
+                return "#FF0000";
+            }
+        }
+
+        else if (atom.b < -0.5) {
+            if (atom.b > -1) {
+                return "#CCCCFF";
+            }
+            else if (atom.b > -1.5) {
+                 return "#9999FF";
+            }
+            else if (atom.b > -2) {
+                return "#6666FF";
+            }
+            else if (atom.b > -2.5) {
+                return "#3333FF";
+            }
+            else {
+                return "#0000FF";
+            }
+        }
+        else {
+            return "#FFFFFF";
+        }
+                  };
+
+    if (viewer_2.length == 0) {
+        $('#cabs_model_viewer').height(590).width(650);
+        viewer_2 = $3Dmol.createViewer($('#cabs_model_viewer'))
+    }
+    $("tr[name^=row_]").removeClass("current_model");
+    $("tr[name='row_"+o.id+"']").removeClass("not_current");
+    $("tr[name='row_"+o.id+"']").addClass("current_model");
+    $.get(file, null, function (data) {
+        viewer_2.clear();
+        viewer_2.addAsOneMolecule(data, "pdb");
+        // adding surface caused memory leaks, needed to manually change sync value for geometryGroups to true (use callSyncHelper)
+        viewer_2.addSurface($3Dmol.SurfaceType.VDW,
+            {
+                opacity: 1.0,
+                voldata: data,
+                colorfunc: colorByScore
+            });
+        viewer_2.zoomTo();
+        viewer_2.render();
+        });
+
+}
+
+var pic_counter = 0;    // counter should be added to the name as a way of creating unique names for multiple snapshots
+var old_basename = '';  // to detect if the name in text input has changed if so the function will reset the counter
+$("form#data").submit(function(e) {
+    e.preventDefault();
+    pic_counter++;
+    var name = $( '#text' ).val() || "snapshot";
+    var basename = name.split("_")[0];
+    if (old_basename == '') old_basename = basename;
+    else {
+        if (old_basename != basename) {
+            pic_counter = 1;
+            old_basename = basename;
+        }
+    }
+    var new_name = basename+"_"+pic_counter;
+    $('#text').val(new_name);
+// var formData = new FormData(this);
+// formData.append('text',   $( '#text' )[0])
+//
+    $.ajax({
+        url: '{{url_for("save_uri", jobid=jid)}}',
+        type: 'POST',
+        data: JSON.stringify({ 'filename': name+".jpeg",
+            'file_content':viewer_2.pngURI()
+        }),
+        contentType: "application/json;charset=UTF-8",
+        cache: false,
+        processData: false,
+        error: function (error) {
+            alert(error.responseText);
+        },
+
+    });
+});
+
+
+function showLabels() {
+    var selectAggregationProne = function (atom) {
+    if (atom.b > 0) return true;
+    return false;
+    };
+    var sel = viewer_2.selectedAtoms({predicate : selectAggregationProne, byres : true }) ;
+    // The line below works because I manually edieted 3Dmol js file, changing its GLModel addResLabels method
+    // from  var atoms = this.selectedAtoms(sel, atoms);  to var atoms = sel;, the former didn't select anything
+    // (and I don't care enough to fix the function)
+    viewer_2.addResLabels(sel, { backgroundColor: 'darkgreen', backgroundOpacity: 0.8});
+    viewer_2.render();
+    $('#show_labels').attr('onclick', "removeLabels()");
+    $('#show_labels').html("<i class=\"fa fa-undo\"><\i> Hide labels");
+
+
+}
+
+function removeLabels() {
+    viewer_2.removeAllLabels();
+    viewer_2.render();
+    $('#show_labels').attr('onclick', "showLabels()");
+    $('#show_labels').html("<i class=\"fa fa-eye\"><\i> Show labels");
+
+
+}
+
 $(document).ready( function() {
     $("[rel=tooltip]").tooltip();
     var chv = $('#menu option:selected').text();
@@ -827,11 +890,9 @@ $(document).ready( function() {
     $('#inpchainp').val(chv);
     refresh_status();
      setInterval(function () {
-         refresh_status()
+         refresh_status();
     },1000);
-
     click_highest_model();
-
 $.fn.dataTable.ext.search.push(
     function( settings, data, dataIndex ) {
         var min = parseInt( $('#min').val(), 10 );
@@ -1448,3 +1509,40 @@ function conv(filetype) {
 </script>
 
 {% endblock %}
+
+
+// This will be usefull for online server usgage - download version of model snapshots
+//
+// var pic_counter = 0;
+// var old_basename = '';
+// $("form#data").submit(function(e) {
+//     e.preventDefault();
+//     pic_counter++;
+//     var name = $( '#text' ).val() || "snapshot";
+//     console.log($( '#text' ).val());
+//     var basename = name.split("_")[0];
+//     if (old_basename == '') old_basename = basename;
+//     else {
+//         if (old_basename != basename) {
+//             pic_counter = 1;
+//             old_basename = basename;
+//         }
+//     }
+//     var new_name = basename+"_"+pic_counter;
+//     downloadURI(name+'.jpeg');
+//     $('#text').val(new_name);
+// });
+//
+// function downloadURI(filename) {
+//   var element = document.createElement('a');
+//   var pic_code = viewer_2.pngURI();
+//   element.setAttribute('href', decodeURIComponent(pic_code));
+//   element.setAttribute('download', filename);
+//
+//   element.style.display = 'none';
+//   document.body.appendChild(element);
+//
+//   element.click();
+//
+//   document.body.removeChild(element);
+// }

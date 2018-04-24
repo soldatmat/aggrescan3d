@@ -5,6 +5,7 @@ PAGINATION = 45
 DATABASE = 'a3d_gui/a3d_database.db'
 CACHE = 'cache/'
 STATIC = 'static/'
+PICTURES = 'pictures/'
 USERJOB_DIRECTORY = 'computations/'
 DEBUG = True
 PRODUCTION = True
