@@ -28,6 +28,7 @@ def create_new_database(new_database):
         c.execute('''CREATE TABLE project_details (jid TEXT, chains TEXT,
                      chain_sequence TEXT, chain_numbering TEXT, dynamic INTEGER, mutate INTEGER, 
                      distance INTEGER, mutation TEXT, foldx INTEGER, mutt_energy_diff REAL)''')
+        c.execute('''CREATE TABLE pictures (jid TEXT, filename TEXT, type TEXT, model TEXT)''')
         conn.commit()
         conn.close()
     except sqlite3.Error as e:

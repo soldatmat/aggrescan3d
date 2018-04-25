@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 
 from a3d_gui import app
-from flask import render_template, g, request, Response, send_from_directory, abort, flash
+from flask import render_template, g, request, Response, send_from_directory, abort, jsonify, url_for
 import os
 from StringIO import StringIO
 from wand.image import Image
@@ -67,20 +67,64 @@ def ustatic(jobid, filename):
         abort(404)
 
 
-@app.route('/serve_picture/<jobid>', methods=['POST'])
+@app.route('/save_picture/<jobid>', methods=['POST'])
 def save_uri(jobid):
     try:
         picture = request.json['file_content'].split(',')[1]
         filename = request.json['filename']
+        type = request.json['type']
+        model = request.json['model']
         while os.path.isfile(os.path.join(app.config['PICTURES'], filename)):
-            filename = filename.split(".")[0] + "_1" + "." +  filename.split(".")[-1]   # Prevent overwriting
+            # TODO this will be bad if more dots, fix maybe
+            filename = filename.split(".")[0] + "_1" + "." + filename.split(".")[-1]   # Prevent overwriting
         with open(os.path.join(app.config['PICTURES'], filename), 'wb') as f:
             f.write(picture.decode('base64'))
-        # TODO let the user know + let him click the picture/link to see it
-        flash("File %s saved." % filename, "info")
-        return Response("AAAA", status=200, mimetype='text/csv')
+        query_db("INSERT INTO pictures (jid, filename, type, model) \
+                 VALUES(?,?,?,?)",
+                 [jobid, filename, type, model], insert=True)
+        return Response("%s : %s" % (url_for("serve_pic", filename=filename), filename),
+                        status=200, mimetype='text/csv')
     except Exception as e:
         return Response("Something went wrong! Python error: %s" % str(e), status=400, mimetype='text/csv')
+
+
+@app.route('/serve_picture/<filename>', methods=['GET'])
+def serve_pic(filename):
+    path = os.path.join(app.config['PICTURES'], filename)
+    if os.path.exists(path):
+        return send_from_directory(app.config['PICTURES'], filename)
+    else:
+        return Response("Requested file %s does not exist in pictures folder" % filename,
+                        status=400, mimetype="text/plain")
+
+
+@app.route('/delete_picture', methods=['POST'])
+def delete_pic():
+    filename = request.json['filename']
+    path = os.path.join(app.config['PICTURES'], filename)
+    if os.path.exists(path):
+        try:
+            os.remove(path)
+            query_db("DELETE FROM pictures WHERE filename=? ", [filename], insert=True)
+            return Response("Success!", status=200, mimetype="text/plain")
+        except OSError:
+            return Response("Failed to delete the file. Perhaps you don't have necessary permissions?" % filename,
+                            status=400, mimetype="text/plain")
+    else:
+        return Response("Requested file %s does not exist in pictures folder" % filename,
+                        status=400, mimetype="text/plain")
+
+
+@app.route('/get_pictures_links/<jobid>', methods=['GET'])
+def get_pics(jobid):
+    query = query_db("SELECT * FROM pictures WHERE jid=?", [jobid])
+    if query is None:
+        return jsonify([])
+    results = []
+    for row in query:
+        results.append({'path': url_for("serve_pic", filename=row['filename']),
+                        'model': row['model'], 'type': row['type'], 'filename': row['filename']})
+    return jsonify(results)
 
 
 @app.route('/favicon.ico')

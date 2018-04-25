@@ -25,6 +25,34 @@
     padding-bottom: 3px;
 }
 
+
+
+table.snapshot-panel-1 {
+    position: absolute;
+    text-align: right;
+    margin-right: 11%;
+    border-collapse: separate;
+    border-spacing: 0 1em;
+}
+
+
+/*Didnt need to use that in the end*/
+table.snapshot-panel-2 {
+    position: absolute;
+    text-align: right;
+}
+table.snapshot-panel-2 tr td:first-child {
+  width: 100px;
+}
+table.snapshot-panel-2 tr td:nth-child(2) {
+  width: 100px;
+}
+table.snapshot-panel-2 tr td:last-child {
+  width: 100px;
+}
+
+
+
 .agg_log {
     min-height: 100px;
 }
@@ -114,6 +142,8 @@ div.botinfo {
 .not_current {
     background-color: #ffffff;
 }
+
+
 /*
 body {
 background: url(/static/img/bg.jpg) no-repeat center center fixed; 

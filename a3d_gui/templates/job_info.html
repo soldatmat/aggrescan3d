@@ -20,7 +20,7 @@
 
 
 <!-- Nav tabs -->
-<ul class="nav nav-tabs" role="tablist">
+<ul class="nav nav-tabs" role="tablist" id ="tabs">
     <li id="manage-tab"><a href="#manage" role="tab" data-toggle="tab"><i class="fa fa-gears"></i> Manage project</a></li>
     <li id="summary-tab"><a href="#summary" role="tab" data-toggle="tab"><i class="fa fa-info"></i> Project details</a></li>
   {% if info['status'] == 'done' %}
@@ -30,6 +30,8 @@
     {% if info['dynamic'] %}
         <li id="dynamic-tab"><a href="#dynamic" role="tab" data-toggle="tab" ><i class="fa fa-flask"></i> Dynamic mode details </a></li>
     {% endif %}
+    <li id="gallery-tab"><a href="#gallery" id='test-tab' role="tab" data-toggle="tab" onclick="getGallery()"><i class="fa fa-picture-o"></i> Gallery </a></li>
+
   {% endif %}
 </ul>
 <!-- Tab panes -->
@@ -310,24 +312,39 @@
         </div>
         <div class="col-md-3">
 
-            <p class="pull-right">
-                <br>
-                <span data-toggle="tooltip" rel='tooltip' data-placement="right" title="View the structure in an interactive way"><i class="fa fa-exclamation-circle"></i></span>
-                <a class="btn btn-success" id="3Dmol" onclick="load3Dmol(this)" data-filename="{{url_for('ustatic', jobid=jid, filename='output.pdb')}}"><i class="fa fa-eye"></i> View in 3Dmol</a>
-            </p>
-
+            <table class="snapshot-panel-1">
+                <tr><td>
+                    <span data-toggle="tooltip" rel='tooltip' data-placement="right" title="View the structure in an interactive way"><i class="fa fa-exclamation-circle"></i></span>
+                    <a class="btn btn-success" id="3Dmol" onclick="load3Dmol(this)" data-filename="{{url_for('ustatic', jobid=jid, filename='output.pdb')}}"><i class="fa fa-eye"></i> View in 3Dmol</a>
+                </td></tr>
+        <tr><td>
             <div id="animation_btn">
-                <p class="pull-right">
                     <a class="btn btn-info" onclick="changeAnimation()" ><i class="fa fa-stop"></i> Stop animation</a>
-                </p>
             </div>
+        </td></tr>
+        <tr><td>
+                <form id="data_1" class="submit_snapshot" method="post" enctype="multipart/form-data">
 
-            <p class="pull-right">
-                <br>
+                    <input name="text" type="text" id="text_1" maxlength="30" size="15" style="font-size:14pt"  placeholder="Custom snapshot name" value="{{'%s' % (info['project_name'][:6])}}"/>
+
+                    <button class="btn btn-info" id="download_pic_1"  value="Submit Button" ><i class="fa fa-eye"></i>Take snapshot</button>
+                </form>
+        </td></tr>
+        <tr><td>
+          <div id="snapshot_info_1">
+          </div>
+        </td></tr>
+        <tr><td>
+                <span data-toggle="tooltip" rel='tooltip' data-placement="right" title="Show labels of aggregation-prone residues"><i class="fa fa-exclamation-circle"></i></span>
+                <button class="btn btn-info" id="show_labels_1" onclick="showLabels(1)"><i class="fa fa-eye"></i>Show labels</button>
+        </td></tr>
+        <tr><td>
                 <span data-toggle="tooltip" rel='tooltip' data-placement="right" title="View the structure as a WEBM vide"><i class="fa fa-exclamation-circle"></i></span>
                 <a class="btn btn-success" id="Video" onclick="loadVideo(this)" data-filename="{{url_for('ustatic', filename='clip.webm', jobid=jid)}}"><i class="fa fa-eye"></i> Play the video</a>
-            </p>
+        </td></tr>
+        </table>
         </div>
+
       </div>
       </div>
   </div> <!-- end structure -->
@@ -378,21 +395,26 @@
                     <div id="cabs_model_viewer"></div>
                   </div>
                   <div class="row">
-                        <form id="data" method="post" enctype="multipart/form-data">
-                        <input name="text" type="text" id="text" maxlength="30" size="15" style="font-size:14pt" placeholder="Custom snapshot name" value="{{'%s' % (info['project_name'][:6])}}"/>
-                             <button class="btn btn-success" id="download_pic"  value="Submit Button"><i class="fa fa-eye"></i>Take snapshot</button>
+                      <table class="snapshot_panel">
+                          <tr>
+                        <form id="data_2" class="submit_snapshot" method="post" enctype="multipart/form-data">
+                            <td><input name="text" type="text" id="text_2" maxlength="30" size="15" style="font-size:14pt" placeholder="Custom snapshot name" value="{{'%s' % (info['project_name'][:6])}}"/></td>
+                            <td><button class="btn btn-info" id="download_pic"  value="Submit Button"><i class="fa fa-eye"></i>Take snapshot</button></td>
                         </form>
-                    <button class="btn btn-success" id="show_labels" onclick="showLabels()"><i class="fa fa-eye"></i>Show labels</button>
-
+                        <td><button class="btn btn-info" id="show_labels_2" onclick="showLabels(2)"><i class="fa fa-eye"></i>Show labels</button></td>
+                          </tr>
+                      </table>
+                  </div>
+                  <div class="row" id="snapshot_info_2">
                   </div>
               </div>
           </div>
           <div class="row">
               <div class="col-md-6">
-                <img width=100% src="{{url_for('ustatic', jobid=jid, filename='CABSflex_supe.png')}}" class="im g-responsive">
+                <img width=100% src="{{url_for('ustatic', jobid=jid, filename='CABSflex_supe.png')}}" class="img-responsive">
               </div>
              <div class="col-md-6">
-                <img width=100% src="{{url_for('ustatic', jobid=jid, filename='CABSflex_rmsf.png')}}" class="im g-responsive">
+                <img width=100% src="{{url_for('ustatic', jobid=jid, filename='CABSflex_rmsf.png')}}" class="img-responsive">
              </div>
               {% else %}
                                <h2><p style="color:red;padding-left: 12px" ><strong>
@@ -424,7 +446,16 @@
       </div>
   </div> <!-- dynamic end -->
     {% endif %} <!-- dynamic if -->
+         <div class="tab-pane fade" id="gallery">
+             <div id="no_pics"></div>
+             <div class="container" id="actual_gallery">
+                <table class="gallery-table" id="gallery-table">
+
+                </table>
+             </div>
+         </div>
 {% endif %} <!-- done if -->
+
 </div>
 </div>
 </div>
@@ -510,6 +541,7 @@ viewer = [];
 viewer_2 = [];
 intervals = [];
 rotating = 1;
+current_model ='';
 function loadVideo(o) {
     $('#3Dmol-viewer').empty();
     $('#3Dmol-viewer').html($('<video width="740px" height="640px" controls="controls" autoplay="autoplay" loop="loop" preload="auto">' +
@@ -517,6 +549,59 @@ function loadVideo(o) {
 
 }
 
+
+function deletePicture(filename) {
+    if(!$.active) {
+        $.ajax({
+            url: '{{url_for("delete_pic")}}',
+            data:  JSON.stringify({'filename': filename}),
+            type: 'POST',
+            async: true,
+            contentType: 'application/json',
+            success: function(response) {
+                $("#test-tab").trigger('click');
+            },
+            error: function (error) {
+                console.log(error);
+            }
+        });
+    }
+}
+
+
+function getGallery() {
+    var i;
+    $('#gallery-table').empty();
+    $('#no_pics').empty();
+    if(!$.active) {
+        $.ajax({
+            url: '{{url_for("get_pics", jobid=jid)}}',
+            type: 'GET',
+            async: true,
+            contentType: 'application/json',
+            success: function(response) {
+                if (response.length == 0) $('#no_pics').html('<p style="font-size:20px">' +
+                    '<strong> There are no snapshots for this project yet. Take some in the Structure or Dynamic tabs!</strong></p>')
+                else {
+                    for (i=0; i<response.length; ++i){
+                        $('#gallery-table').append(
+                            '<tr>' +
+                            '<td><a href="' +response[i].path +'"> <img class="img-thumbnail img-responsive" width=70% src="' +response[i].path + '"></a></td>' +
+                            '<td><p style="font-size:30px"><b>' + response[i].filename + '</b></p><br>' +
+                            '<p style="font-size:20px"><b> Screenshot taken from ' + response[i].type +' tab. <br>' +
+                            ' Screenshot model - ' + response[i].model + '</b></p>' +
+                            '<button class="btn btn-danger" onclick="deletePicture(\'' + response[i].filename + '\')">Delete this snapshot</button></td>' +
+                            '</tr>'
+                        )
+                    }
+                }
+            },
+            error: function (error) {
+                console.log(error);
+            }
+        });
+    }
+}
 
 function load3Dmol(o) {
     var file = o.dataset.filename;
@@ -760,6 +845,7 @@ function rerun_job() {
 
 function load_cabs_3dmol(o) {
     var file = o.dataset.filename;
+    current_model = o.id;
     var colorByScore = function(atom) {
         if (atom.b > 0) {
             if (atom.b < 0.5) {
@@ -823,10 +909,23 @@ function load_cabs_3dmol(o) {
 
 var pic_counter = 0;    // counter should be added to the name as a way of creating unique names for multiple snapshots
 var old_basename = '';  // to detect if the name in text input has changed if so the function will reset the counter
-$("form#data").submit(function(e) {
+$("form.submit_snapshot").submit(function(e) {
     e.preventDefault();
+    // This is hacky, wish I knew the syntax, anyway gets a number, but its string type
+    var viewer_number = e.currentTarget[0].id.split("_")[1];
+    var this_viewer;
+    if (viewer_number=='1') {
+        this_viewer = viewer;
+        var model = "Final model";
+        var type = 'Static';
+    }
+    else {
+        this_viewer = viewer_2;
+        var model = current_model;
+        var type = 'Dynamic';
+    }
     pic_counter++;
-    var name = $( '#text' ).val() || "snapshot";
+    var name = $( '#text_'+viewer_number ).val() || "snapshot";
     var basename = name.split("_")[0];
     if (old_basename == '') old_basename = basename;
     else {
@@ -836,19 +935,27 @@ $("form#data").submit(function(e) {
         }
     }
     var new_name = basename+"_"+pic_counter;
+
     $('#text').val(new_name);
-// var formData = new FormData(this);
-// formData.append('text',   $( '#text' )[0])
-//
     $.ajax({
         url: '{{url_for("save_uri", jobid=jid)}}',
         type: 'POST',
         data: JSON.stringify({ 'filename': name+".jpeg",
-            'file_content':viewer_2.pngURI()
+            'file_content':this_viewer.pngURI(),
+            'type': type,
+            'model': model
         }),
         contentType: "application/json;charset=UTF-8",
         cache: false,
         processData: false,
+        success: function (response) {
+            var adress = response.split(":")[0];
+            var filename = response.split(":")[1];
+            if (viewer_number=='1')
+                $('#snapshot_info_'+viewer_number).html('<p style="font-size:12px"><b>Snapshot '+ filename + ' saved!</b> <a target="_blank" href="' + adress + '"> See in a new tab </a></p>');
+            else
+                $('#snapshot_info_'+viewer_number).html('<p style="font-size:20px"><b>Snapshot '+ filename + ' saved!</b> <a target="_blank" href="' + adress + '"> See in a new tab </a></p>');
+            },
         error: function (error) {
             alert(error.responseText);
         },
@@ -857,28 +964,36 @@ $("form#data").submit(function(e) {
 });
 
 
-function showLabels() {
+
+function showLabels(arg) {
     var selectAggregationProne = function (atom) {
     if (atom.b > 0) return true;
     return false;
     };
-    var sel = viewer_2.selectedAtoms({predicate : selectAggregationProne, byres : true }) ;
+    var this_viewer;
+    console.log(arg, typeof arg)
+    if (arg==1) this_viewer = viewer;
+    else this_viewer = viewer_2
+    var sel = this_viewer.selectedAtoms({predicate : selectAggregationProne, byres : true }) ;
     // The line below works because I manually edieted 3Dmol js file, changing its GLModel addResLabels method
     // from  var atoms = this.selectedAtoms(sel, atoms);  to var atoms = sel;, the former didn't select anything
     // (and I don't care enough to fix the function)
-    viewer_2.addResLabels(sel, { backgroundColor: 'darkgreen', backgroundOpacity: 0.8});
-    viewer_2.render();
-    $('#show_labels').attr('onclick', "removeLabels()");
-    $('#show_labels').html("<i class=\"fa fa-undo\"><\i> Hide labels");
+    this_viewer.addResLabels(sel, { backgroundColor: 'darkgreen', backgroundOpacity: 0.8});
+    this_viewer.render();
+    $('#show_labels_'+ arg).attr('onclick', "removeLabels(" + arg + ")");
+    $('#show_labels_'+ arg).html("<i class=\"fa fa-undo\"><\i> Hide labels");
 
 
 }
 
-function removeLabels() {
-    viewer_2.removeAllLabels();
-    viewer_2.render();
-    $('#show_labels').attr('onclick', "showLabels()");
-    $('#show_labels').html("<i class=\"fa fa-eye\"><\i> Show labels");
+function removeLabels(arg) {
+    var this_viewer;
+    if (arg==1) this_viewer = viewer;
+    else this_viewer = viewer_2;
+    this_viewer .removeAllLabels();
+    this_viewer .render();
+    $('#show_labels_'+ arg).attr('onclick', "showLabels(" + arg + ")");
+    $('#show_labels_'+ arg).html("<i class=\"fa fa-eye\"><\i> Show labels");
 
 
 }
