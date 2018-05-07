@@ -77,7 +77,6 @@ def save_uri(jobid):
             filename = filename.split(".")[0] + "_1" + "." + filename.split(".")[-1]   # Prevent overwriting
         with open(os.path.join(app.root_path, 'pictures', filename), 'wb') as f:
             f.write(picture.decode('base64'))
-        print os.path.join(app.config['PICTURES'], filename), os.listdir(".")
         query_db("INSERT INTO pictures (jid, filename, type, model) \
                  VALUES(?,?,?,?)",
                  [jobid, filename, type, model], insert=True)
