@@ -1,0 +1,14 @@
+[INFO]       Logger:   Verbosity set to: 3 - [OUT FILES]                                           (00:00:00)
+[WARNING]    runJob:   Working directory already exists (possibly overwriting previous results -ow 
+                       to prevent this behavior)                                                   (00:00:00)
+[OUT FILES]  Logger:   Overwriting                                                                 
+                       /home/olek/aggrescan3d/a3d_gui/computations/b163835599bda72/config.ini      (00:00:00)
+[INFO]       runJob:   Starting aggrescan3d job on: input.pdb with all chain(s) selected           (00:00:00)
+[INFO]       runJob:   Creating pdb object from: input.pdb                                         (00:00:00)
+[INFO]       FoldX:    Starting FoldX energy minimalization                                        (00:00:00)
+[INFO]       Analysis: Starting Aggrescan3D on folded.pdb                                          (00:00:36)
+[INFO]       Movie:    Creting movie with webm format                                              (00:01:14)
+[OUT FILES]  postProc: Saving plots as A.png and A.svg                                             (00:01:14)
+[OUT FILES]  postProc: Saving plots as P.png and P.svg                                             (00:01:15)
+[OUT FILES]  Main:     Removing temporary files                                                    (00:01:15)
+[INFO]       Main:     Simulation completed successfully.                                          (00:01:15)

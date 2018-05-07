@@ -97,7 +97,7 @@ def prepare_data(jid):
     project_info['models'] = models
     project_info['error'] = ''
     project_info['table'] = ''
-    project_info['avg_scores'] = ''
+    project_info['avg_scores'] = {'dummy': 'dummy'}     # click highest model would cause template errors otheriwse for static jobs
     project_info['chains'] = system_info['chains'] or ""
     project_info['distance'] = system_info['distance']
     project_info['chain_sequence'] = system_info['chain_sequence']

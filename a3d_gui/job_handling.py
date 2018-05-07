@@ -198,6 +198,13 @@ def delete_files(job_id):
     n_models = 12  # TODO customizable number of models for the gui
     working_dir = query_db("SELECT working_dir FROM user_queue WHERE jid=?", [job_id])[0][0]
     chains = query_db("SELECT chains FROM project_details WHERE jid=?", [job_id])[0][0]
+    pictures = query_db("SELECT * FROM pictures WHERE jid=?", [job_id])
+    if pictures is not None:
+        for pic in pictures:
+            try:
+                os.remove(join(app.config['PICTURES'], pic['filename']))
+            except OSError:
+                pass  # the picture was likely deleted from the folder manually
     files = ["%s.png" % i for i in chains]
     files.extend(["%s.svg" % i for i in chains])
     files.extend(["model_%d.pdb" % i for i in range(n_models)])

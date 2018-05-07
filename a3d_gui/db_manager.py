@@ -48,6 +48,7 @@ def delete_job(jid):
     try:
         query_db("DELETE FROM user_queue WHERE jid=?", [jid], insert=True)
         query_db("DELETE FROM project_details WHERE jid=?", [jid], insert=True)
+        query_db("DELETE FROM pictures WHERE jid=?", [jid], insert=True)
         flash("Job %s deleted." % jid, "info")
         return url_for('index_page')
     except sqlite3.Error as e:
@@ -64,6 +65,7 @@ def hard_delete_job(jid):
         folder_gone = delete_files(jid)
         query_db("DELETE FROM user_queue WHERE jid=?", [jid], insert=True)
         query_db("DELETE FROM project_details WHERE jid=?", [jid], insert=True)
+        query_db("DELETE FROM pictures WHERE jid=?", [jid], insert=True)
         if folder_gone:
             flash("Job %s deleted. All files and the working directory were deleted." % jid, "info")
         else:

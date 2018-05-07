@@ -20,7 +20,8 @@
 
 
 <!-- Nav tabs -->
-<ul class="nav nav-tabs" role="tablist" id ="tabs">
+        <div id ="tabs">
+<ul class="nav nav-tabs" role="tablist" >
     <li id="manage-tab"><a href="#manage" role="tab" data-toggle="tab"><i class="fa fa-gears"></i> Manage project</a></li>
     <li id="summary-tab"><a href="#summary" role="tab" data-toggle="tab"><i class="fa fa-info"></i> Project details</a></li>
   {% if info['status'] == 'done' %}
@@ -34,6 +35,7 @@
 
   {% endif %}
 </ul>
+        </div>
 <!-- Tab panes -->
 <div class="tab-content">
 
@@ -94,7 +96,7 @@
             <h4>Status:  {{info['status_color']|safe}}</h4>
             <h6>Started: {{info['started']}}</h6>
         </div>
-        {% if info['status'] != 'done' and info['status'] != 'error' %}
+        {% if info['status'] == 'running' %}
             <div class="col-md-4">
                 <a class="btn btn-warning" id="btn_stop" onclick="stop_job()"><i class="fa fa-stop"></i> Stop the job</a>
                 <span data-toggle="tooltip" rel='tooltip' data-placement="right" style="font-weight:normal" title="Stop the job and set status to error (this terminates all the aggrescan-related processes)"><i class="fa fa-info-circle"></i></span>
@@ -439,13 +441,12 @@
                     <img width=100% src="{{url_for('ustatic', jobid=jid, filename='CABSflex_rmsf.png')}}" class="img-responsive">
                     <img width=100% src="{{url_for('ustatic', jobid=jid, filename='CABSflex_supe.png')}}" class="img-responsive">
               </div>
-          </div>
 
               {% endif %}
           </div>
       </div>
   </div> <!-- dynamic end -->
-    {% endif %} <!-- dynamic if -->
+{% endif %} <!-- dynamic if -->
          <div class="tab-pane fade" id="gallery">
              <div id="no_pics"></div>
              <div class="container" id="actual_gallery">
@@ -573,7 +574,6 @@ function getGallery() {
     var i;
     $('#gallery-table').empty();
     $('#no_pics').empty();
-    if(!$.active) {
         $.ajax({
             url: '{{url_for("get_pics", jobid=jid)}}',
             type: 'GET',
@@ -600,7 +600,7 @@ function getGallery() {
                 console.log(error);
             }
         });
-    }
+
 }
 
 function load3Dmol(o) {
@@ -836,12 +836,13 @@ function rerun_job() {
     }
 }
 
+    {% if info['status'] == 'done' %}
 
  function click_highest_model(){
     var id = "{{info['avg_scores'].keys()[0].split('.')[0]}}";
     $('#'+id).trigger('click');
 }
-
+    {% endif %}
 
 function load_cabs_3dmol(o) {
     var file = o.dataset.filename;
@@ -936,7 +937,7 @@ $("form.submit_snapshot").submit(function(e) {
     }
     var new_name = basename+"_"+pic_counter;
 
-    $('#text').val(new_name);
+    $('#text_'+viewer_number).val(new_name);
     $.ajax({
         url: '{{url_for("save_uri", jobid=jid)}}',
         type: 'POST',
@@ -1007,7 +1008,9 @@ $(document).ready( function() {
      setInterval(function () {
          refresh_status();
     },1000);
-    click_highest_model();
+    {% if info['status'] == 'done' %}
+        click_highest_model();
+    {% endif %}
 $.fn.dataTable.ext.search.push(
     function( settings, data, dataIndex ) {
         var min = parseInt( $('#min').val(), 10 );

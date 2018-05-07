@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python
 # -*- coding: utf-8 -*-
 from a3d_gui import app
 app.run(host='0.0.0.0', debug=True)

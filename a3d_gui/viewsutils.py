@@ -4,11 +4,9 @@
 from a3d_gui import app
 from flask import render_template, g, request, Response, send_from_directory, abort, jsonify, url_for
 import os
-from StringIO import StringIO
-from wand.image import Image
 from utils import query_db
 from db_manager import get_filepath
-import base64
+
 
 
 @app.teardown_appcontext
@@ -77,8 +75,9 @@ def save_uri(jobid):
         while os.path.isfile(os.path.join(app.config['PICTURES'], filename)):
             # TODO this will be bad if more dots, fix maybe
             filename = filename.split(".")[0] + "_1" + "." + filename.split(".")[-1]   # Prevent overwriting
-        with open(os.path.join(app.config['PICTURES'], filename), 'wb') as f:
+        with open(os.path.join(app.root_path, 'pictures', filename), 'wb') as f:
             f.write(picture.decode('base64'))
+        print os.path.join(app.config['PICTURES'], filename), os.listdir(".")
         query_db("INSERT INTO pictures (jid, filename, type, model) \
                  VALUES(?,?,?,?)",
                  [jobid, filename, type, model], insert=True)
@@ -90,9 +89,9 @@ def save_uri(jobid):
 
 @app.route('/serve_picture/<filename>', methods=['GET'])
 def serve_pic(filename):
-    path = os.path.join(app.config['PICTURES'], filename)
+    path = os.path.join(app.root_path, 'pictures', filename)
     if os.path.exists(path):
-        return send_from_directory(app.config['PICTURES'], filename)
+        return send_from_directory(os.path.join(app.root_path, 'pictures'), filename)
     else:
         return Response("Requested file %s does not exist in pictures folder" % filename,
                         status=400, mimetype="text/plain")
@@ -101,7 +100,7 @@ def serve_pic(filename):
 @app.route('/delete_picture', methods=['POST'])
 def delete_pic():
     filename = request.json['filename']
-    path = os.path.join(app.config['PICTURES'], filename)
+    path = os.path.join(app.root_path, 'pictures', filename)
     if os.path.exists(path):
         try:
             os.remove(path)

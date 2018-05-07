@@ -10,6 +10,7 @@ from a3d_gui import app
 from collections import OrderedDict
 from os.path import join
 
+
 def gunzip(filename):
     gunzipped = ".".join(filename.split(".")[:-1])
     with open(gunzipped, 'w') as f_out:
