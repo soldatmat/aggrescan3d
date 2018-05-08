@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 import os
 import subprocess
+import sys
 flask_loc = os.path.dirname(os.path.abspath(__file__))
 try:
     from flask import Flask
@@ -22,7 +23,18 @@ try:
     import job_handling
 
 except ImportError:
-    subprocess.Popen(["pip", "install", "-r", os.path.join(flask_loc, "requirements.txt")]).communicate()
+    with open(os.path.join(flask_loc, "requirements.txt"), 'r') as f:
+        print "This program requires a few python packages to run: "
+        for line in f:
+            print line.strip()
+        print "Do you wish to use pip to install/upgrade those?"
+    test = raw_input("Type 'y' or 'Y' if yes, else press enter to quit\n")
+    if test == 'y' or test == 'Y':
+        subprocess.Popen(["pip", "install", "-r", os.path.join(flask_loc, "requirements.txt")],
+                         stdout=subprocess.PIPE,
+                         stderr=subprocess.PIPE).communicate()
+    else:
+        sys.exit(0)
     print ""
     print "The program attempted to install necessary packages. Re-run this script to run the app."
     print "Note, the script will fail if you don't have pip installed. If that is the case please" \

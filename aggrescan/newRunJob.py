@@ -108,7 +108,7 @@ class Job:
         try:
             os.chdir(self.tmp_dir)
             sed_cmd = ["sed -i \'/^TER /d\' output.pdb"] #remove lines starting with TER
-            out, err = Popen(sed_cmd,stdout=PIPE, stderr=PIPE, shell=True).communicate()
+            out, err = Popen(sed_cmd, stdout=PIPE, stderr=PIPE, shell=True).communicate()
             if err:
                 logger.warning(module_name="sed", msg="sed reports an error while processing output.pdb: %s" % err)
             os.chdir(self.program_dir)
