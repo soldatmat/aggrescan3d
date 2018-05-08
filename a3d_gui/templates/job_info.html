@@ -7,7 +7,9 @@
     <link rel="stylesheet" href="{{url_for('static', filename='css/jquery.dataTables.min.css')}}">
     <link rel="stylesheet" href="{{url_for('static', filename='css/dataTables.bootstrap.css')}}">
     <link rel="stylesheet" href="{{url_for('static', filename='css/linechart.css')}}">
-
+    <link
+    href="https://cdn.pydata.org/bokeh/release/bokeh-0.12.15.min.css"
+    rel="stylesheet" type="text/css">
     <script>
         var table="";
     </script>
@@ -412,6 +414,9 @@
               </div>
           </div>
           <div class="row">
+              <div id="bokeh"></div>
+          </div>
+            <div class="row">
               <div class="col-md-6">
                 <img width=100% src="{{url_for('ustatic', jobid=jid, filename='CABSflex_supe.png')}}" class="img-responsive">
               </div>
@@ -440,6 +445,8 @@
               <div class="col-md-7">
                     <img width=100% src="{{url_for('ustatic', jobid=jid, filename='CABSflex_rmsf.png')}}" class="img-responsive">
                     <img width=100% src="{{url_for('ustatic', jobid=jid, filename='CABSflex_supe.png')}}" class="img-responsive">
+
+
               </div>
 
               {% endif %}
@@ -510,6 +517,8 @@
 <script src="{{url_for('static', filename='js/jquery.dataTables.min.js')}}"></script>
 <!-- 3DMol without jQuery -->
 <script src="{{url_for('static', filename='js/3Dmol-nojquery.js')}}"></script>
+
+<script src="https://cdn.pydata.org/bokeh/release/bokeh-0.12.15.min.js"></script>
 
 <script>
 
@@ -603,6 +612,30 @@ function getGallery() {
 
 }
 
+
+function getBokeh(model) {
+    // There might be a slight memory leak on this, not sure
+    $('#bokeh').empty();
+        $.ajax({
+            url: '{{url_for("get_plot", jobid=jid)}}',
+            type: 'POST',
+            async: true,
+            data: JSON.stringify({ 'model': model}),
+            contentType: "application/json;charset=UTF-8",
+            cache: false,
+            processData: false,
+            success: function(response) {
+                $('#bokeh').append(response['script']);
+                $('#bokeh').append(response['div']);
+            },
+            error: function (error) {
+                console.log(error);
+            }
+        });
+
+}
+
+
 function load3Dmol(o) {
     var file = o.dataset.filename;
 
@@ -644,6 +677,7 @@ function load3Dmol(o) {
         }
                   };
 
+    // This still causes memory leaks
     $('#3Dmol-viewer').height(640).width(740);
     viewer = $3Dmol.createViewer($('#3Dmol-viewer'))
     $.get(file, null, function (data) {
@@ -847,6 +881,7 @@ function rerun_job() {
 function load_cabs_3dmol(o) {
     var file = o.dataset.filename;
     current_model = o.id;
+    getBokeh(o.id);
     var colorByScore = function(atom) {
         if (atom.b > 0) {
             if (atom.b < 0.5) {
@@ -892,6 +927,8 @@ function load_cabs_3dmol(o) {
     $("tr[name^=row_]").removeClass("current_model");
     $("tr[name='row_"+o.id+"']").removeClass("not_current");
     $("tr[name='row_"+o.id+"']").addClass("current_model");
+    $('#show_labels_2').attr('onclick', "showLabels(2)");   // In case it was clicked this should reset the button
+    $('#show_labels_2').html("<i class=\"fa fa-eye\"><\i> Show labels");
     $.get(file, null, function (data) {
         viewer_2.clear();
         viewer_2.addAsOneMolecule(data, "pdb");

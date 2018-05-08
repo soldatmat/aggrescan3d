@@ -76,7 +76,11 @@ def prepare_data(jid):
         raise IOError
     project_info['status'] = basic_info['status']
     project_info['status_color'] = status_color(project_info['status'])
-    project_info['working_dir'] = basic_info['working_dir']
+    # Example projects will not exist by their abspath on users machine
+    if os.path.exists(os.path.join(app.config['USERJOB_DIRECTORY'], basic_info['working_dir'].split("/")[-1])):
+        project_info['working_dir'] = os.path.join(app.config['USERJOB_DIRECTORY'], basic_info['working_dir'].split("/")[-1])
+    else:
+        project_info['working_dir'] = basic_info['working_dir']
     # csv table reading
     mut = {}
     if system_info['mutate'] == 1:
@@ -108,7 +112,7 @@ def prepare_data(jid):
     project_info['mutt_energy_diff'] = system_info['mutt_energy_diff']
     if system_info['dynamic'] == 1:
         project_info['dynamic'] = True
-        pdb_in_dir = set([os.path.basename(i) for i in glob(join(basic_info['working_dir'], "*.pdb"))])
+        pdb_in_dir = set([os.path.basename(i) for i in glob(join(project_info['working_dir'], "*.pdb"))])
         models = set(models)
         if len(models-pdb_in_dir) > 0:
             project_info['model_files'] = 'missing'

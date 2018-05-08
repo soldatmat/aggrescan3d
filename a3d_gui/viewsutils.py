@@ -6,7 +6,7 @@ from flask import render_template, g, request, Response, send_from_directory, ab
 import os
 from utils import query_db
 from db_manager import get_filepath
-
+from server_plot import create_plot
 
 
 @app.teardown_appcontext
@@ -123,6 +123,19 @@ def get_pics(jobid):
         results.append({'path': url_for("serve_pic", filename=row['filename']),
                         'model': row['model'], 'type': row['type'], 'filename': row['filename']})
     return jsonify(results)
+
+
+@app.route('/get_plot/<jobid>', methods=['POST'])
+def get_plot(jobid):
+    model = request.json['model']
+    data_dir = query_db("SELECT working_dir FROM user_queue WHERE \
+            jid=?", [jobid], one=True)[0]
+    filepath = os.path.join(data_dir, model + ".csv")
+    script, div = create_plot(filepath, model)
+    results = {'script': script, 'div': div}
+    return jsonify(results)
+
+
 
 
 @app.route('/favicon.ico')

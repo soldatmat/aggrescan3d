@@ -3,6 +3,7 @@
 
 from a3d_gui import app
 from utils import query_db
+from server_plot import create_plot
 import os
 import tarfile
 import psutil
@@ -183,8 +184,16 @@ def prepare_files(working_dir):
         os.chdir(working_dir)
         with tarfile.open("models.tar.gz", 'r:gz') as tar:
             tar.extractall()
+        os.remove("models.tar.gz")  # remove the archive since the files are already outside anyway
     except IOError:
         pass  # models are not present in the folder, this can happen shouldn't be an issue
+    try:
+        os.chdir(working_dir)
+        with tarfile.open("stats.tar.gz", 'r:gz') as tar:
+            tar.extractall()
+        os.remove("stats.tar.gz")  # remove the archive since the files are already outside anyway
+    except IOError:
+        pass  # stats are not present in the folder, this can happen shouldn't be an issue
     finally:
         os.chdir(curr_dir)
 
