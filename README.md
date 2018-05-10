@@ -72,7 +72,7 @@ Or go to [pip's web page](https://pip.pypa.io/en/stable/installing/) and follow 
 
 ```
 #!bash
-aggrescan
+aggrescan -h
 ```
 
 ### To run the graphical environment:
