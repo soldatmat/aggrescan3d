@@ -11,7 +11,7 @@ from pkg_resources import resource_filename
 _name = "AggParser"
 
 _shorts = {
-    'p': 'protein',
+    'i': 'protein',
     'm': 'mutate',
     'd': 'dynamic',
     'dist': 'distance',
@@ -241,7 +241,7 @@ def get_parser_object():
                         '--remote',
                         default=False,
                         action="store_true",
-                        help='Automatically redirects output to a Agglog file created in the working directory,'
+                        help='Automatically redirects output to a Aggrescan.log file created in the working directory,'
                              'turns off log coloring. Piping standard error will not work with this option.'
                              'If a log file already exists it will be appended to.')
 
@@ -273,7 +273,7 @@ def get_parser_object():
                         metavar='',
                         default='',
                         type=str,
-                        help="""Currently not implemented""")
+                        help="""Only consider a specific chain while performing calculations""")
     parser.add_argument('-mov',
                         '--movie',
                         metavar='',
