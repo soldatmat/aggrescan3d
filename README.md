@@ -69,6 +69,7 @@ sudo apt-get install python-pip
 sudo pip install --upgrade pip 
 ```
 
+Or go to [pip's web page](https://pip.pypa.io/en/stable/installing/) and follow the instructions there. 
 ### To run Aggrescan3D simply type:
 
 ```
