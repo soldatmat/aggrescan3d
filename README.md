@@ -12,7 +12,25 @@ This is a repository for Aggrescan3D standalone application.
 
 ###To install Aggrescan3D:
 
-####1 Clone this repository
+####1 Clone this repository  
+```
+#!bash
+
+git clone https://bitbucket.org/lcbio/aggrescan3d.git
+```
+If you do not have git installed do so either via `apt` (Debian-based unix like Ubuntu):
+```
+#!bash
+
+sudo apt install git-all
+```
+Or via `dnf` for RPM based distributions (like fedora or CentOS):
+```
+#!bash
+
+sudo dnf install git-all
+```
+
 ####2 Change directory to the program's directory: 
 
 ```
@@ -25,7 +43,7 @@ cd aggrescan3d
 ```
 #!bash
 
-python setup.py install
+sudo python setup.py install
 ```
 
 #### You can also install the program locally:
@@ -37,6 +55,20 @@ python setup.py install --prefix=<PATH>
 
 Make sure you can write to <PATH> and that <PATH> is in $PYTHONPATH
 
+##### Possible issues
+If you do not have setuptools installed do so with 
+```
+#!bash
+pip install setuptools
+```
+
+If you do not have pip installed you can do that with 
+```
+#!bash
+sudo apt-get install python-pip
+sudo pip install --upgrade pip 
+```
+
 ### To run Aggrescan3D simply type:
 
 ```
@@ -44,4 +76,18 @@ Make sure you can write to <PATH> and that <PATH> is in $PYTHONPATH
 aggrescan
 ```
 
-For a quick overview on program options and functionality please read and run provided configReadme.ini file and carefully go through the output it produces. 
+### To run the graphical environment:
+```
+#!bash
+python runserver.py
+```
+##### Then open your internet browser and go to 0.0.0.0:5000/
+
+### To check if everything went well: 
+
+For a quick overview on program options and functionality please read and run provided configReadme.ini file and carefully go through the output it produces when run with 
+```
+#!bash
+aggrescan -c configReadme.ini
+```
+
