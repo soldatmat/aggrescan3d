@@ -14,13 +14,13 @@ _shorts = {
     'i': 'protein',
     'm': 'mutate',
     'd': 'dynamic',
-    'dist': 'distance',
+    'D': 'distance',
     'w': 'work_dir',
-    'ow': 'overwrite',
+    'O': 'overwrite',
     'v': 'verbose',
-    'ch': 'chain',
+    'C': 'chain',
     'f': 'foldx',
-    'mov': 'movie',
+    'M': 'movie',
     'n': 'naccess',
     'o': 'output',
     'r': 'remote',
@@ -193,7 +193,7 @@ def get_parser_object():
                                  For example: MW1A to change the first residue of chain A from methionine to tyrosine.
                                  Please note that this option requires FoldX usage.""")
 
-    parser.add_argument('-dist',
+    parser.add_argument('-D',
                         '--distance',
                         metavar='',
                         default=10,
@@ -245,7 +245,7 @@ def get_parser_object():
                              'turns off log coloring. Piping standard error will not work with this option.'
                              'If a log file already exists it will be appended to.')
 
-    parser.add_argument('-ow',
+    parser.add_argument('-O',
                         '--overwrite',
                         default=False,
                         action='store_true',
@@ -268,13 +268,13 @@ def get_parser_object():
                                  0 for silent mode (only critical messages) and 4 for maximum verbosity. 
                                  Verbosity level 3 might raise some Exceptions that would otherwise only be logged as critical messages""")
 
-    parser.add_argument('-ch',
+    parser.add_argument('-C',
                         '--chain',
                         metavar='',
                         default='',
                         type=str,
                         help="""Only consider a specific chain while performing calculations""")
-    parser.add_argument('-mov',
+    parser.add_argument('-M',
                         '--movie',
                         metavar='',
                         default='',
