@@ -183,6 +183,7 @@
       <div class="panel-body">
         {{render_field(form.name, help='This name will be displayed on the queue page', placeholder=form.name.description)}}
         {{render_radio_field(form.foldx, help='FoldX is used to optimize input structure. If you have already optimized it unlclick this option to speed up the calculation. FoldX is <strong>required</strong> for mutation calculation')}}
+
         {{render_radio_field(form.dynamic, help='If <strong>Yes</strong>, A3D will take into account the flexibility of an input structure. If <strong>No</strong>, A3D will perform analysis on a static input structure.')}}
         {{render_radio_field(form.mutation, help='Mutate your input protein, mutation options will be provided in the next step.')}}
         {{render_radio_field(form.distance, help='Select the radius (R) of the sphere used in the analysis')}}
@@ -191,11 +192,25 @@
 
       <button type="submit" class="btn btn-lg btn-block btn-primary" value="Submit"><i class="fa fa-gears "></i> Run </button>
                 </div>
-  </div>
+
+              </div>
             </form>
+                        <!--TODO Fix the looks of this panel-->
+        <form class="form-horizontal" role="form" id="foldx" method="POST" enctype="multipart/form-data">
+            <div class="panel panel-default">
+                <div class="panel-heading"> FoldX settings </div>
+                  <div class="panel-body">
+                        <b>Change your foldx path:</b>
+              <span data-toggle="tooltip" rel='tooltip' data-placement="right" title="Enter a path to your FoldX folder. Absolute path would look like: /home/user/FoldX"><i class="fa fa-question-circle"></i></span>
+                      <input name="text" type="text" id="text" style="font-size:14pt" placeholder="{{foldx_path}}" />
+                        <button class="btn btn-primary" value="Submit Button">Change location</button>
+                </div>
+            </div>
+        </form>
         </div>
-    </div>
-</div>
+
+        </div>
+        </div>
     </div>
 </div>
 
@@ -211,13 +226,36 @@
 
 {%block below_js%}
 <script src="{{url_for('static', filename='js/bootstrap.file-input.js')}}"></script>
+<script src="{{url_for('static', filename='js/jasny-bootstrap.min.js')}}"></script>
+
 <script type="text/javascript" charset="utf-8">
 $('input[type=file]').bootstrapFileInput();
 $(document).ready( function() {
     $("[rel=tooltip]").tooltip({'html':'true'});
 });
+</script>
 
+<script>
+$("form#foldx").submit(function(e) {
+    e.preventDefault();
+    var formData = new FormData(this);
+    formData.append('text',   $( '#text' )[0])
+    $.ajax({
+        url: '{{url_for("change_foldx_path")}}',
+        type: 'POST',
+        data: formData,
+        contentType: false,
+        cache: false,
+        processData: false,
+        success: function (response) {
+            alert("Location changed to: " + response);
+        },
+        error: function (error) {
+            alert(error.responseText);
+        },
 
+    });
+});
 </script>
 {%endblock%}
 

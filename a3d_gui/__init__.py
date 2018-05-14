@@ -22,6 +22,11 @@ try:
     import db_manager
     import job_handling
 
+    # Create an empty database for the user only if one doesn't exist.
+    if not os.path.isfile(os.path.join(flask_loc, 'a3d_database.db')):
+        db_manager.create_new_database(os.path.join(flask_loc, 'a3d_database.db'))
+        print "Database for your projects has been created."
+
 except ImportError:
     with open(os.path.join(flask_loc, "requirements.txt"), 'r') as f:
         print "This program requires a few python packages to run: "
@@ -30,10 +35,9 @@ except ImportError:
         print "Do you wish to use pip to install/upgrade those?"
     test = raw_input("Type 'y' or 'Y' if yes, else press enter to quit\n")
     if test == 'y' or test == 'Y':
-        subprocess.Popen(["pip", "install", "-r", os.path.join(flask_loc, "requirements.txt")],
-                         stdout=subprocess.PIPE,
-                         stderr=subprocess.PIPE).communicate()
+        subprocess.Popen(["pip", "install", "-r", os.path.join(flask_loc, "requirements.txt")]).communicate()
     else:
+        print "The program has failed to start. Please contact us if you need further assistance."
         sys.exit(0)
     print ""
     print "The program attempted to install necessary packages. Re-run this script to run the app."

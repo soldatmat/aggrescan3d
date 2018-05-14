@@ -3,6 +3,7 @@ import urllib2
 import gzip
 import os
 from StringIO import StringIO
+from utils import query_db
 
 from wtforms.validators import DataRequired, Length, Email, optional, \
     ValidationError, NumberRange
@@ -116,6 +117,16 @@ def only_letters_validator(form, field):
 ###
 ### Aggrescan specific validators
 ###
+
+
+def foldx_validator(form, field):
+    """check if a valid foldx loc is stored in the database"""
+    if field.data == '1':
+        foldx_path = query_db("SELECT foldx_path FROM system_data WHERE id=1", one=True)[0]
+        req_file = os.path.join(foldx_path, 'rotabase.txt')
+        if not os.path.isfile(req_file):
+            raise ValidationError("Trying to run Stability calculations without a proper FoldX path specified."
+                                  " (%s missing rotabase.txt file" % foldx_path)
 
 
 def foldx_and_m_validator(form, field):

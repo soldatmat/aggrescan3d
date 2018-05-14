@@ -59,6 +59,7 @@ class MyForm(Form):
                                        non_empty_file])
     jid = HiddenField(default=unique_id())
     foldx = RadioField("Stability calculations",
+                       validators=[foldx_validator],
                        choices=[('1', 'Yes'), ('0', 'No')], default='1')
     mutation = RadioField('Mutate residues',
                           choices=[('1', 'Yes'), ('0', 'No')],
@@ -229,6 +230,7 @@ def get_job_status(jid):
 @app.route('/', methods=['GET', 'POST'])
 def index_page():
     form = MyForm()
+    foldx_path = query_db("SELECT foldx_path FROM system_data WHERE id=1", one=True)[0]
     if request.method == 'POST':
         if form.validate_on_submit():
             jid, work_dir = add_init_data_to_db(form)
@@ -240,7 +242,7 @@ def index_page():
                 query_db("UPDATE user_queue SET pid=? WHERE jid=?", [pid, jid], insert=True)
                 return redirect(url_for('job_status', jid=jid))
         flash_errors(form)
-    return render_template('index.html', form=form)
+    return render_template('index.html', form=form, foldx_path=foldx_path)
 
 
 ########################################################################################################################

@@ -18,15 +18,16 @@ def generate_config(jid):
     :param jid:  job unique id
     :return: None
     """
-    foldx_loc = "/home/olek/FoldX"  # TODO get from config
+
+    # There should be exactly one entry in that table. The location needs to be validated on submit
+    foldx_loc = query_db("SELECT foldx_path FROM system_data WHERE id=1", one=True)[0]
     file_header = "# Generated for job: %s" % jid
     project_settings = query_db("SELECT dynamic, mutate, mutation, chains, \
                  foldx, distance FROM project_details WHERE jid=?", [jid], one=True)
     project_name = query_db("SELECT project_name FROM user_queue WHERE jid=?", [jid], one=True)
     with open(join(app.config['USERJOB_DIRECTORY'], jid, "config.ini"), 'w') as f:
         _write(f, file_header)
-        if "project_name" in project_settings:
-            _write(f, "# The job can also be identified by its name: %s" % project_settings["project_name"])
+        _write(f, "# The job can also be identified by its name: %s" % project_name['project_name'])
         _write(f, "v = 3")
         _write(f, "protein = input.pdb")
         _write(f, "movie = webm")

@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 
 import sqlite3
+import os
 from wtforms.validators import ValidationError
 from flask import Response, request, flash, redirect, url_for
 from a3d_gui import app
@@ -29,17 +30,26 @@ def create_new_database(new_database):
                      chain_sequence TEXT, chain_numbering TEXT, dynamic INTEGER, mutate INTEGER, 
                      distance INTEGER, mutation TEXT, foldx INTEGER, mutt_energy_diff REAL)''')
         c.execute('''CREATE TABLE pictures (jid TEXT, filename TEXT, type TEXT, model TEXT)''')
+        c.execute('''CREATE TABLE system_data (id INTEGER PRIMARY KEY, foldx_path TEXT)''')
+        foldx_loc = raw_input("Please provide a location for your FoldX installation if you have one "
+                              "(Or just press Enter this can be done later on)\n")
         conn.commit()
+        # If the db didn't exist maybe the user wants to input the foldx location?
+        if os.path.isdir(foldx_loc):
+            if os.path.isfile(os.path.join(foldx_loc, 'rotabase.txt')):
+                c.execute("INSERT INTO system_data(foldx_path) VALUES(?)", [foldx_loc])
+                conn.commit()
+            else:
+                print "%s Is not a valid FoldX directory (missing rotabase.txt file). " \
+                      "Use the gui to specify a valid location" % foldx_loc
+        else:
+            print "%s is not a directory. If you wish to use foldX in the " \
+                  "gui specify a valid address when starting the job" % foldx_loc
         conn.close()
     except sqlite3.Error as e:
         raise ValidationError("An error occurred while trying to create a database: %s" % e)
     finally:
         conn.close()
-
-
-def switch_to_new_database():
-    """Change program's config to use a different database"""
-    pass
 
 
 @app.route('/_delete_job/<jid>', methods=['GET'])
@@ -120,6 +130,18 @@ def add_job_to_db():
 
     check_jobs(jid)
     return url_for('job_status', jid=jid)
+
+
+@app.route('/change_foldx_path', methods=['POST'])
+def change_foldx_path():
+    new_path = request.form['text']
+    if not new_path:
+        return Response("Empty path provided, not taking any action.", status=400, content_type="text/plain")
+    if not isfile(join(new_path, "rotabase.txt")):
+        return Response("%s Is not a valid FoldX directory (missing rotabase.txt file)." % new_path,
+                        status=400, content_type="text/plain")
+    query_db("UPDATE system_data SET foldx_path=? WHERE id=?", [new_path, 1], insert=True)
+    return Response(new_path, status=200, content_type="text/plain")
 
 
 @app.route('/_change_status/<jid>', methods=['POST'])

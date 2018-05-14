@@ -26,7 +26,6 @@
 }
 
 
-
 table.snapshot-panel-1 {
     position: absolute;
     text-align: right;
@@ -35,6 +34,12 @@ table.snapshot-panel-1 {
     border-spacing: 0 1em;
 }
 
+table.input-panel-1 {
+    position: absolute;
+    text-align: center;
+    border-collapse: separate;
+    border-spacing: 0 1em;
+}
 
 /*Didnt need to use that in the end*/
 table.snapshot-panel-2 {

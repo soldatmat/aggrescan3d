@@ -18,7 +18,10 @@
 <div class="container">
     <div class="row" style="display: flex;align-items: center">
         <div class="container col-lg-8">
+            <!--TODO Fix the looks of the input panel-->
             <table class="table">
+                <form id="data" method="post" enctype="multipart/form-data">
+
                 <thead>
                     <tr>
                         <th>Add a project
@@ -32,14 +35,13 @@
                 </thead>
                 <tr>
                     <td>
-                        <form id="data" method="post" enctype="multipart/form-data">
-                                <input name="file" type="file" id="file" />
+                                <input data-filename-placement="inside" class="btn-primary" name="file" type="file" id="file" />
                     </td>
                     <td>
-                        <input name="text" type="text" id="text" style="font-size:14pt" placeholder="Custom project name" />
+                        <input name="text" type="text" id="text" style="font-size:12pt" placeholder="Custom project name" />
                     </td>
                     <td>
-                        <button class="btn btn-default" value="Submit Button">Add project!</button>
+                        <button class="btn btn-primary" value="Submit Button">Add project!</button>
                     </td>
 
                 </tr>
