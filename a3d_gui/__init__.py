@@ -8,7 +8,7 @@ try:
     from flask import Flask
     app = Flask(__name__)
     config = dict(PAGINATION=45,
-                  DATABASE=os.path.join(flask_loc,'a3d_database.db'),
+
                   STATIC=os.path.join(flask_loc, 'static'),
                   PICTURES=os.path.join(flask_loc, 'pictures'),
                   USERJOB_DIRECTORY=os.path.join(flask_loc, 'computations'),
@@ -22,10 +22,14 @@ try:
     import db_manager
     import job_handling
 
+
     # Create an empty database for the user only if one doesn't exist.
     if not os.path.isfile(os.path.join(flask_loc, 'a3d_database.db')):
         db_manager.create_new_database(os.path.join(flask_loc, 'a3d_database.db'))
         print "Database for your projects has been created."
+
+    app.config.update(dict(DATABASE=os.path.join(flask_loc, 'a3d_database.db')))
+
 
 except ImportError:
     with open(os.path.join(flask_loc, "requirements.txt"), 'r') as f:
