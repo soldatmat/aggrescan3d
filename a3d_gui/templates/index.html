@@ -41,7 +41,7 @@
     </ul>
           <ul class="nav navbar-nav navbar-right">
               <li><a href="{{url_for('learn_more')}}"><i class="fa fa-cube"></i> About</a></li>
-              <li><a href="{{url_for('tutorial')}}"><i class="fa fa-question-circle"></i> Tutorial</a></li>
+              <!--<li><a href="{{url_for('tutorial')}}"><i class="fa fa-question-circle"></i> Tutorial</a></li>-->
               <li><a href="{{url_for('index_contact')}}"><i class="fa fa-envelope-o"></i> Contact</a></li>
             <form method="GET" action="{{url_for('queue_page')}}" class="navbar-form navbar-right" role="search">
                 <div class="form-group">
@@ -89,7 +89,7 @@
                             Please take a few minutes to read the tutorial before using the app for the first time.
 
                             </small></h2>
-                        <p><a href="{{url_for('learn_more')}}" class="btn btn-primary btn-lg" role="button">Learn more »</a></p>
+                        <p><a href="https://bitbucket.org/lcbio/aggrescan3d/wiki/Home" class="btn btn-primary btn-lg" role="button">Learn more »</a></p>
                     </div>
                 </div>
             </div>
@@ -103,7 +103,8 @@
                          <p style="color:#ff0000"><strong>News on Aggrescan3D development:</strong></p>
                            <ul>
 			     <li>Dynamic mode of Aggrescan3D has been extended to support multichain proteins and proteins longer than 400 AA </li>
-		             <li>The standalone app is now in testing phase. Please report any bugs or issues on our bitbucket repository</li>
+		             <li>The standalone app is now in testing phase. Please report any bugs or issues on our
+                         <a href="https://bitbucket.org/lcbio/aggrescan3d/issues?status=new&status=open"> bitbucket repository</a></li>
                            </ul>
                          </td>
                       </tr>
