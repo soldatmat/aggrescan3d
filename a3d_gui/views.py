@@ -159,38 +159,31 @@ def up_remutation():
         jid = unique_id()
         old_jid = request.form.get('oldjid', '')
         mut = ", ".join(request.form.getlist('toreplace[]'))
-        o = query_db("SELECT email,project_name,dynamic,distance FROM \
+        old_queue = query_db("SELECT project_name, working_dir FROM \
                 user_queue WHERE jid=?", [old_jid], one=True)
-        new_name = o['project_name']+" [mutate: "+str(mut)+"]"
+        new_name = old_queue['project_name']+" [mutate: "+str(mut)+"]"
 
+        d = query_db("SELECT foldx, dynamic, distance, chains FROM project_details WHERE jid=?",
+                     [old_jid], one=True)
         dest_directory = os.path.join(app.config['USERJOB_DIRECTORY'], jid)
-        old_directory = os.path.join(app.config['USERJOB_DIRECTORY'], old_jid)
+        old_directory = old_queue['working_dir']
         os.mkdir(dest_directory)
         shutil.copy(os.path.join(old_directory, "output.pdb"),
                     os.path.join(dest_directory, "input.pdb"))
-        gzip_path = os.path.join(dest_directory, "input.pdb.gz")
-        with open(gzip_path, "wb") as writ:
-            with open(os.path.join(dest_directory, "input.pdb"), "rb") as rea:
-                writ.writelines(rea)
         with open(os.path.join(dest_directory, "input.pdb"), "rb") as rea:
             p = PdbParser(rea)
             sequence = p.getSequence()
             chain_numbering = p.getChainIdxResname()
 
-        query_db("INSERT INTO user_queue(jid, chain_sequence,\
-                chain_numbering, project_name, dynamic, mutate,\
-                distance,mutation) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)",
-                 [jid, sequence, chain_numbering, o['hide'],
-                     new_name, o['dynamic'], 1, o['distance'], mut],
-                 insert=True)
+        query_db("INSERT INTO user_queue(jid, project_name, working_dir, status) VALUES(?,?,?,?)",
+                 [jid, new_name, dest_directory, 'running'], insert=True)
+        query_db("INSERT INTO project_details(jid, dynamic, mutate, mutation, chains, foldx, distance, "
+                 "chain_sequence, chain_numbering) VALUES(?,?,?,?,?,?,?,?,?)",
+                 [jid, d['dynamic'], 1, mut, d['chains'], 1, d['distance'],
+                  sequence, chain_numbering], insert=True)
         generate_config(jid)
-        flash('Job submitted. Bookmark this page to check results (usually \
-                between 10 minutes and 6 hours). \
-                If you provided e-mail in the first submission,\
-                we\'ll inform you when job is finish.', 'info')
-        flash('Simulation will start with parameters provided \
-                in the first submission')
-
+        pid = run_job(dest_directory)
+        query_db("UPDATE user_queue SET pid=? WHERE jid=?", [pid, jid], insert=True)
         return redirect(url_for('job_status', jid=jid))
 
 
@@ -250,7 +243,6 @@ def index_page():
 @app.route('/queue/page/<int:page>/', methods=['POST', 'GET'])
 def queue_page(page=1):
     before = (page - 1) * app.config['PAGINATION']
-
     if request.method == 'GET':
         search = request.args.get('q', '')
         if search != '':
@@ -274,13 +266,18 @@ def queue_page(page=1):
 
             return render_template('queue.html', queue=out, page=page,
                                    total_rows=len(q_all))
-
+    # Get the jobs from database
     qall = query_db("SELECT status FROM user_queue WHERE \
             status!='mut_wait' ORDER BY started DESC", [])
     q = query_db("SELECT jid, project_name, status, started datet \
                   FROM user_queue WHERE status != 'mut_wait' \
                   ORDER BY started DESC LIMIT ?,?", [before, app.config['PAGINATION']])
+    # Check if status has changed
     check_jobs(*get_undefined_job_ids(q))
+    # Get updated que
+    q = query_db("SELECT jid, project_name, status, started datet \
+                      FROM user_queue WHERE status != 'mut_wait' \
+                      ORDER BY started DESC LIMIT ?,?", [before, app.config['PAGINATION']])
     out = parse_out(q)
     return render_template('queue.html', queue=out, total_rows=len(qall),
                            page=page)
