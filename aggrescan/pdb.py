@@ -145,8 +145,6 @@ class Pdb:
             if (mod.match(line) and len(self.onlycalfa) > 1) or counter == end:
                 break
             counter += 1
-
-
         self.handler.close()
 
     def _resIndexes(self, body):

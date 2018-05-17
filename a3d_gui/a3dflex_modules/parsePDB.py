@@ -6,7 +6,7 @@ import json
 
 
 def arraytostring(ar):
-    i = ["%d-%d" % (e) for e in ar]
+    i = ["%d-%d" % e for e in ar]
     return ", ".join(i)
 
 
@@ -19,7 +19,7 @@ class PdbParser:
         self.chain = chain
         self.canumber = 0
         self.allnumber = 0
-        seq = compile(r"^ATOM.{9}CA..(?P<seqid>.{3}).(?P<chain>.{1})(?P<resid>.{4})") # TODO zle dla alternatywnych
+        seq = compile(r"^ATOM.{9}CA..(?P<seqid>.{3}).(?P<chain>.{1})(?P<resid>.{4})")  # TODO zle dla alternatywnych
         if chain != '':
             ch = "|".join(list(chain))
             seq_c = compile(r"^ATOM.{9}CA.( |A)(?P<seqid>.{3}).("+ch+")")
@@ -40,7 +40,8 @@ class PdbParser:
         counter = 0
         tmp = []
         chains_order = []
-
+        old_chain_id = ''
+        chain_break = False     # a band-aid to fix crashes when TER records are missing
         for line in lines:
             line = self._replaceExotic(line)
             #line = sub(r'^HETATM(.{10}(A| ))MSE', r'ATOM  \1MET',line)
@@ -55,6 +56,10 @@ class PdbParser:
                 if seqid not in self.codification.keys():
                     continue
                 chainid = data_seq.group('chain').strip()
+                if chainid != old_chain_id:
+                    if old_chain_id != '':
+                        chain_break = True
+                    old_chain_id = chainid
 
                 if chainid not in chains_order:
                     chains_order.append(chainid)
@@ -85,21 +90,19 @@ class PdbParser:
                     self.sequences[chainid] += s
                 else:
                     self.sequences[chainid] = s
-
-
             if data:
                 seqid = data.group('seqid').strip()
                 if seqid not in self.codification.keys():
                     continue
-
                 self.allnumber += 1
                 self.onlycalfa += line
                 dg = data.groups()
-                if dg[0] == 'CA':
+                if dg[0].strip() == 'CA':
                     tmp.append(int(data.group('resid')))
-            if ter.match(line) or counter == end:
+            if (ter.match(line) or counter == end) or chain_break:
                 self.resindexes.append(tmp)
                 tmp = []
+                chain_break = False
                 #self.onlycalfa += line # skip TER in output
             if (mod.match(line) and len(self.onlycalfa) > 1) or counter == end:
                 break
@@ -109,6 +112,7 @@ class PdbParser:
 # chain numbering
         o = {}
         for i in range(len(chains_order)):
+            print o, i, chains_order, self.resindexes
             o[chains_order[i]] = self.resindexes[i]
         self.numb = o
 
