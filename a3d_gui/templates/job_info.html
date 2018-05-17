@@ -29,7 +29,7 @@
   {% if info['status'] == 'done' %}
     <li id="plot-tab"><a href="#plots" onclick="dT()" role="tab" data-toggle="tab"><i class="fa fa-line-chart"></i> Aggrescan3D plot </a></li>
     <li id="a3dvalues-tab" class="active"><a href="#a3dvalues" role="tab" data-toggle="tab"><i class="fa fa-table"></i> Aggrescan3D score </a></li>
-    <li id="structure-tab"><a href="#structure" role="tab" data-toggle="tab" onclick="dummmy()"><i class="fa fa-flask"></i> Structure </a></li>
+    <li id="structure-tab"><a href="#structure" role="tab" data-toggle="tab"><i class="fa fa-flask"></i> Structure </a></li>
     {% if info['dynamic'] %}
         <li id="dynamic-tab"><a href="#dynamic" role="tab" data-toggle="tab" ><i class="fa fa-flask"></i> Dynamic mode details </a></li>
     {% endif %}
@@ -323,7 +323,7 @@
                 </td></tr>
         <tr><td>
             <div id="animation_btn">
-                    <a class="btn btn-info" onclick="changeAnimation()" ><i class="fa fa-stop"></i> Stop animation</a>
+                    <a class="btn btn-info" onclick="changeAnimation()" ><i class="fa fa-play"></i> Start animation</a>
             </div>
         </td></tr>
         <tr><td>
@@ -534,12 +534,12 @@ function replaceResidue(v) {
     var chain = $('#oldres').data("chain");
     var newres = v.dataset.resname;
     var newresSK = v.dataset.ressk;
-    var newRow = '<span class="label label-warning">mutate: '+oldresSK+chain+oldidx+newresSK+'</span>';
+    var newRow = '<span class="label label-warning">mutate: '+oldresSK+newresSK+oldidx+chain+'</span>';
     var btn = $("#RES"+chain+oldresSK+oldidx);
     btn.before(newRow);
     btn.prop('disabled',true);
     // hidden form
-    var inp_hid = jQuery('<input type=hidden name="toreplace[]" value="'+oldresSK+chain+oldidx+newresSK+'">');
+    var inp_hid = jQuery('<input type=hidden name="toreplace[]" value="'+oldresSK+newresSK+oldidx+chain+'">');
     $('#form').append(inp_hid);
     $("#mutenable").removeAttr("disabled");    
 
@@ -550,7 +550,7 @@ function replaceResidue(v) {
 viewer = [];
 viewer_2 = [];
 intervals = [];
-rotating = 1;
+rotating = 0;
 current_model ='';
 function loadVideo(o) {
     $('#3Dmol-viewer').empty();
@@ -691,7 +691,7 @@ function load3Dmol(o) {
         viewer.zoomTo();
         viewer.render();
         if (rotating == 0) {
-            changeAnimation();
+            pass;
         }
         else {
             intervals.push(setInterval(function() { viewer.rotate(1); }, 50));
@@ -725,7 +725,7 @@ function dT() {
 }
 
 
-function dummmy(){
+function dummy(){
     $('#3Dmol').trigger('click');
 }
 
@@ -1009,7 +1009,6 @@ function showLabels(arg) {
     return false;
     };
     var this_viewer;
-    console.log(arg, typeof arg)
     if (arg==1) this_viewer = viewer;
     else this_viewer = viewer_2
     var sel = this_viewer.selectedAtoms({predicate : selectAggregationProne, byres : true }) ;
@@ -1047,6 +1046,7 @@ $(document).ready( function() {
     },1000);
     {% if info['status'] == 'done' %}
         click_highest_model();
+        dummy();
     {% endif %}
 $.fn.dataTable.ext.search.push(
     function( settings, data, dataIndex ) {
