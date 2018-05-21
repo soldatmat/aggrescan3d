@@ -29,6 +29,19 @@ Or via `dnf` for RPM based distributions (like fedora or CentOS):
 sudo dnf install git-all
 ```
 
+###### Alternatively 
+Download [the latest release](https://bitbucket.org/lcbio/aggrescan3d/downloads/) as a tar.gz file.   
+Then go to the folder where the file was saved (`~/Downloads`  by default) and then install it using pip:
+```
+#!bash
+pip install aggrescan-x-x-x.tar.gz
+```
+Or unpack the archive and proceed to install as with a cloned repository (in fact it is a cloned repository):
+```
+#!bash
+tar xf aggrescan-x-x-x.tar.gz 
+```
+
 ####2 Change directory to the program's directory: 
 
 ```
@@ -44,14 +57,12 @@ cd aggrescan3d
 sudo python setup.py install
 ```
 
-#### You can also install the program locally:
+#### You can also install the program for the current user:
 
 ```
 #!bash
-python setup.py install --prefix=<PATH>
+python setup.py install --user
 ```
-
-Make sure you can write to <PATH> and that <PATH> is in $PYTHONPATH
 
 ##### Possible issues
 If you do not have setuptools installed do so with 
@@ -72,7 +83,7 @@ Or go to [pip's web page](https://pip.pypa.io/en/stable/installing/) and follow 
 
 ```
 #!bash
-aggrescan -h
+aggrescan 
 ```
 
 ### To run the graphical environment:
