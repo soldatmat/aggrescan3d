@@ -112,7 +112,6 @@ class PdbParser:
 # chain numbering
         o = {}
         for i in range(len(chains_order)):
-            print o, i, chains_order, self.resindexes
             o[chains_order[i]] = self.resindexes[i]
         self.numb = o
 

@@ -6,6 +6,9 @@ from os.path import join, isfile
 
 _name = "FoldX"
 
+# TODO once this is working again re-write given the fact that command line rather than files can be now used
+# TODO maybe exploit the new foldx options for a cleaner pipeline of the pdb files etc
+
 
 class FoldxWrap:
     """
@@ -36,28 +39,28 @@ class FoldxWrap:
             os.symlink(join(self.script_dir, "repairPDB.txt"), join(working_dir, "repairPDB.txt"))
         except OSError:
             pass
-        fold_cmd = [join(self.bin_dir, "foldx"), "-runfile", "repairPDB.txt"]
+        fold_cmd = [join(self.bin_dir, "foldx"), "-f", "repairPDB.txt"]
         self._run_foldx(cmd=fold_cmd, msg="Starting FoldX energy minimalization", outfile="finalRepair.out")
-        shutil.move("RepairPDB_input.fxout", "foldxout.pdb")
         if cleanup:
             try:
-                shutil.move("RepairPDB_input_1.pdb", "folded.pdb")
+                shutil.move("input_Repair.fxout", "RepairPDB.fxout")
+                shutil.move("input_Repair.pdb", "folded.pdb")
             except IOError:
-                pass
-            shutil.move("RepairPDB_input.pdb", "folded.pdb")
+                raise logger.FoldXError("FoldX didn't produce expected repair files. "
+                                        "Can't continue without it. This is unexpected and could indicate FoldX issues.")
             self._cleanup()
 
     def build_mutant(self, working_dir="", mutation_list=""):
         os.chdir(working_dir)
         logger.to_file(filename="individual_list.txt", content=mutation_list)
         self.minimize_energy(working_dir=working_dir, cleanup=False)
-        _cmd = [join(self.bin_dir, "foldx"), "-runfile", self.mut_fold_config]
+        _cmd = [join(self.bin_dir, "foldx"), "-f", self.mut_fold_config]
         self._run_foldx(cmd=_cmd, msg="Building mutant model", outfile="buildMutant.out")
-        shutil.move("RepairPDB_input.pdb", "input.pdb")
         try:
-            shutil.move("RepairPDB_input_1.pdb", "input.pdb")
+            shutil.move("input_Repair_1.pdb", "input.pdb")
         except IOError:
-            pass
+            raise logger.FoldXError("FoldX didn't produce expected mutant file. "
+                                    "Can't continue without it. This is unexpected and could indicate FoldX issues.")
         self._cleanup(mut=True)
 
     @staticmethod
@@ -76,9 +79,8 @@ class FoldxWrap:
         os.unlink("rotabase.txt")
         os.unlink("repairPDB.txt")
         os.remove("finalRepair.out")
-        os.remove("foldxout.pdb")
         if mut:
-            with open("Dif_BuildModel_RepairPDB_input.fxout", 'r') as enelog:
+            with open("Dif_input_Repair.fxout", 'r') as enelog:
                 d = enelog.readlines()[-1]
                 d = d.split()[1] + " kcal/mol"
                 logger.to_file(filename=join(self.agg_work_dir, "MutantEnergyDiff"), content=d)
@@ -88,9 +90,9 @@ class FoldxWrap:
             except OSError:
                 logger.log_file(module_name=_name, msg="Couldn't create foldxOutput folder (probably already exists)")
             os.remove("individual_list.txt")
-            shutil.move("Stability_RepairPDB_input.fxout",
+            shutil.move("Raw_input_Repair.fxout",
                         join(self.agg_work_dir, "foldxOutput/Stability_RepairPDB_input.fxout"))
-            shutil.move("Dif_BuildModel_RepairPDB_input.fxout",
+            shutil.move("Dif_input_Repair.fxout",
                         join(self.agg_work_dir, "foldxOutput/Dif_BuildModel_RepairPDB_input.fxout"))
 
     def _check_files(self):
@@ -110,28 +112,21 @@ class FoldxWrap:
                 raise
 
     def _recover_script(self):
-        """Re-write the repairPDB file in case something goes wrong"""
+        """
+        Re-write the repairPDB file in case something goes wrong
+        For more info on FoldX commands and parameters see http://foldxsuite.crg.eu/documentation#manual
+        Default FoldX parameters include:
+        ph=7
+        temperature=298
+        ionStrength=0.05
+        vdwDesign=2
+        pdbHydrogens=false
+        """
         fold_script = (
-            "<TITLE>FOLDX_runscript;\n"
-            "<JOBSTART>#;\n"
-            "<PDBS>input.pdb;\n"
-            "<BATCH>#;\n"
-            "<COMMANDS>FOLDX_commandfile;\n"
-            "<RepairPDB>#;\n"
-            "<END>#;\n"
-            "<OPTIONS>FOLDX_optionfile;\n"
-            "<Temperature>298;\n"
-            "<R>#;\n"
-            "<pH>7;\n"
-            "<IonStrength>0.050;\n"
-            "<water>-CRYSTAL;\n"
-            "<metal>-CRYSTAL;\n"
-            "<VdWDesign>2;\n"
-            "<OutPDB>true;\n"
-            "<pdb_hydrogens>false;\n"
-            "<END>#;\n"
-            "<JOBEND>#;\n"
-            "<ENDFILE>#;\n")
+            "pdb=input.pdb\n"
+            "command=RepairPDB\n"
+            "water=-CRYSTAL\n"
+            )
         try:
             with open(self.fold_config, "w") as f:
                 f.write(fold_script)
@@ -141,29 +136,20 @@ class FoldxWrap:
                                     "Attempted to re-write the file %s to %s but failed" % (self.fold_config, self.script_dir))
 
     def _recover_mut_script(self):
-        """Re-write the buildModel file in case something goes wrong"""
+        """
+        Re-write the buildModel file in case something goes wrong
+        For more info on FoldX commands and parameters see http://foldxsuite.crg.eu/documentation#manual
+        Default FoldX parameters include:
+        ph=7
+        temperature=298
+        ionStrength=0.05
+        vdwDesign=2
+        pdbHydrogens=false
+        """
         fold_mut_script = (
-            "<TITLE>FOLDX_runscript;\n"
-            "<JOBSTART>#;\n"
-            "<PDBS>RepairPDB_input.pdb;\n"
-            "<BATCH>#;\n"
-            "<COMMANDS>FOLDX_commandfile;\n"
-            "<Stability>#;\n"
-            "<BuildModel>#,individual_list.txt;\n"
-            "<END>#;\n"
-            "<OPTIONS>FOLDX_optionfile;\n"
-            "<Temperature>298;\n"
-            "<R>#;\n"
-            "<pH>7;\n"
-            "<IonStrength>0.050;\n"
-            "<water>-CRYSTAL;\n"
-            "<metal>-CRYSTAL;\n"
-            "<VdWDesign>2;\n"
-            "<OutPDB>true;\n"
-            "<pdb_hydrogens>false;\n"
-            "<END>#;\n"
-            "<JOBEND>#;\n"
-            "<ENDFILE>#;\n")
+            "pdb=input_Repair.pdb\n"
+            "command=RepairPDB\n"
+            "water=-CRYSTAL\n")
         try:
             with open(self.mut_fold_config, "w") as f:
                 f.write(fold_mut_script)

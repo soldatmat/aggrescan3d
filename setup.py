@@ -16,7 +16,7 @@ with open(os.path.join(_installation_path, "program_dir.txt"),"w") as f:
 
 setup(
     name='Aggrescan3D',
-    version='0.2',
+    version='0.9.1',
     packages=['aggrescan'],
     url='https://bitbucket.org/lcbio/aggrescan3d',
     license='free for non-commercial users',

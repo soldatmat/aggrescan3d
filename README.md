@@ -42,6 +42,7 @@ Or unpack the archive and proceed to install as with a cloned repository (in fac
 tar xf aggrescan-x-x-x.tar.gz 
 ```
 
+
 ####2 Change directory to the program's directory: 
 
 ```
@@ -49,6 +50,15 @@ tar xf aggrescan-x-x-x.tar.gz
 
 cd aggrescan3d
 ```
+
+###### If you already have Aggrescan3D installed you can check if it's the latest version (recommended) by:
+
+```
+#!bash
+git pull
+```
+Then proceed as with regular installation. 
+
 ####3 Depending on your privileges you might want to install Aggrescan3D systemwide run:
 
 ```
