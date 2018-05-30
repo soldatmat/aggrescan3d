@@ -1,32 +1,30 @@
+#!/usr/bin/env python
 from setuptools import setup
-import os, sys
+import os
+import sys
 
-_installation_path = os.path.abspath(os.path.join(os.getcwd(), "aggrescan", "data"))
-try:
-    os.mkdir("data")
-except OSError as e:
-    if os.path.exists("data") and not os.path.isfile("data"):
-        pass
-    else:
-        print "Could not create data folder, perhaps you do not have writing permissions?"
-        sys.exit(1)
-
-with open(os.path.join(_installation_path, "program_dir.txt"), "w") as f:
-    f.write(_installation_path)
+_setup_script_path = os.path.dirname(os.path.abspath(__file__))
+_data_path = os.path.join(_setup_script_path, "aggrescan", "data")
+if not os.path.exists(_data_path):
+    print "data folder not available from %s. Qutting." % _data_path
+    sys.exit(1)
 
 setup(
     name='Aggrescan3D',
-    version='0.9.1',
+    version='0.9.4',
     packages=['aggrescan'],
     url='https://bitbucket.org/lcbio/aggrescan3d',
     license='free for non-commercial users',
     author='Laboratory of Computational Biology',
-    description='Aggrescan3D standalone application',
+    description='Aggrescan3D - protein aggregation analysis standalone application',
     install_requires=['numpy', 'matplotlib>=2.0', 'requests'],
     entry_points={
         'console_scripts': [
             'aggrescan = aggrescan.__main__:run_program'
         ]
     },
-    package_data={'aggrescan': ['data/*']}
+    package_data={'aggrescan': [os.path.join('data', '*'),
+                                os.path.join('data', 'naccess2.1.1', '*'),
+                                os.path.join('data', 'matrices', '*'),
+                                os.path.join('data', 'freesasa-2.0.1', 'src', 'freesasa')]}
 )

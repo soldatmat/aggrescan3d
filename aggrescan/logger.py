@@ -230,7 +230,7 @@ class AggrescanError(Exception):
         if args:
             self.error_msg = args[0]
         Exception.__init__(self, *args)
-
+    # TODO remove custom filenames for errors and merge into Aggrescan.error (except for CABS maybe) 
     def generate_error_file(self):
         global _work_dir
         if not self.work_dir_error:

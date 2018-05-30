@@ -5,7 +5,6 @@ from os.path import abspath, join
 import json
 import re
 import logger
-from pkg_resources import resource_filename
 
 
 _name = "AggParser"
@@ -47,10 +46,6 @@ def parse(options):
     data.extend(options)
     read = parser.parse_args(data)
 
-    magic = resource_filename('aggrescan', 'data')
-    print magic
-    # with open(magic, 'r') as f:
-    #     program_dir = f.read().strip()
     cabs_config, foldx = '', ''
     if read.cabs_config:
         cabs_config = abspath(read.cabs_config)

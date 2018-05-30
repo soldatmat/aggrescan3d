@@ -18,9 +18,8 @@ __all__ = ["Job"]
 _name = "runJob"
 
 
-# TODO ogarnac configReadme porzadnie
-# TODO wiki
 # TODO Re-write the optparser?
+# TODO use new foldx command line utility to get around the mess of pdb file name-changing
 '''
 Note to future self:
 Pdb files fate during simulation is as follows:
