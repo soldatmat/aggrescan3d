@@ -101,10 +101,10 @@
         {% if info['status'] == 'running' %}
             <div class="col-md-4">
                 <a class="btn btn-warning" id="btn_stop" onclick="stop_job()"><i class="fa fa-stop"></i> Stop the job</a>
-                <span data-toggle="tooltip" rel='tooltip' data-placement="right" style="font-weight:normal" title="Stop the job and set status to error (this terminates all the aggrescan-related processes)"><i class="fa fa-info-circle"></i></span>
+                <span data-toggle="tooltip" rel='tooltip' data-placement="bottom" style="font-weight:normal" title="Stop the job and set status to error (this terminates all the aggrescan-related processes)"><i class="fa fa-info-circle"></i></span>
                 &nbsp &nbsp
                 <a class="btn btn-danger" id="btn_hard_stop" onclick="hard_stop_job()"><i class="fa fa-crosshairs"></i> Stop and delete files</a>
-                <span data-toggle="tooltip" rel='tooltip' data-placement="right" style="font-weight:normal" title="Stop the job, delete all the aggrescan files in working directory and remove the job from database."><i class="fa fa-info-circle"></i></span>
+                <span data-toggle="tooltip" rel='tooltip' data-placement="bottom" style="font-weight:normal" title="Stop the job, delete all the aggrescan files in working directory and remove the job from database."><i class="fa fa-info-circle"></i></span>
 
             </div>
         {% endif %}

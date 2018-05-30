@@ -98,7 +98,12 @@ class PdbParser:
                 self.onlycalfa += line
                 dg = data.groups()
                 if dg[0].strip() == 'CA':
-                    tmp.append(int(data.group('resid')))
+                    try:
+                        tmp.append(int(data.group('resid')))
+                    except ValueError:
+                        raise ValueError("Wrong residue index number. "
+                                         "We do not support negative residue indexes which is the most likely cause for this error."
+                                         " Offending line : %s" % line)
             if (ter.match(line) or counter == end) or chain_break:
                 self.resindexes.append(tmp)
                 tmp = []
@@ -195,6 +200,16 @@ class PdbParser:
         else:
             return json.dumps({self.chain: self.mutatedata[self.chain]})
 
+    def getChainLengths(self):
+        out = []
+        if self.chain != '':
+            for e in list(self.chain):
+                if self.containsChain(e):   # This should be a given but not sure right now
+                    out.append(len(self.sequences[e]))
+        else:
+            for k in self.sequences.keys():
+                out.append(len(self.sequences[k]))
+        return out
 
 
     modres={

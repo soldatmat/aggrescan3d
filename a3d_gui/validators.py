@@ -90,9 +90,12 @@ def _structure_pdb_validator(p, chains=''):
         if e not in allowed_seq:
             raise ValidationError('Non-standard residue in the input \
                     structure')
-    if len(p.getBody()) < 16 or len(seq) == 0:
-        raise ValidationError('File without chain or chain shorter than \
-                4 residues')
+    for length in p.getChainLengths():
+        if length < 4:
+            raise ValidationError("One of the chains in the supplied pdb file is too short."
+                                  " Minimal chain length for the simulation is 4.")
+    if len(seq) == 0:
+        raise ValidationError('Your pdb file doesnt seem to contain a chain. The server could not extract a sequence.')
     if len(seq) > _max_length:
         raise ValidationError('CABS-flex allows max %d receptor \
                                residues. Provided file contains \
