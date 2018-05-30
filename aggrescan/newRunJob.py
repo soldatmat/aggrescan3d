@@ -1,8 +1,8 @@
 #!/usr/bin/env python
 import os
 import shutil
-import re
 import json
+from pkg_resources import resource_filename
 from subprocess import Popen, PIPE
 from os.path import exists, isdir, join, isfile
 import logger
@@ -68,7 +68,7 @@ class Job:
 
     def runJob(self):
         if self.foldx:
-            self.foldx_handler = fold(foldx_dir=self.foldx, script_dir=self.program_dir)
+            self.foldx_handler = fold(foldx_dir=self.foldx, script_dir=resource_filename("aggrescan", "data"))
         to_display = self.chain or "all"
         logger.info(module_name=_name, msg='Starting aggrescan3d job on: %s with %s chain(s) selected' % (self.protein, to_display))
         logger.info(module_name=_name, msg="Creating pdb object from: %s" % self.protein)
@@ -111,7 +111,7 @@ class Job:
             out, err = Popen(sed_cmd, stdout=PIPE, stderr=PIPE, shell=True).communicate()
             if err:
                 logger.warning(module_name="sed", msg="sed reports an error while processing output.pdb: %s" % err)
-            os.chdir(self.program_dir)
+            os.chdir(self.work_dir)
         except:
             logger.critical(module_name="sed",
                             msg="sed failed, most likely output.pdb file was not generated due to a previous error")
@@ -163,7 +163,7 @@ class Job:
     def createMovie(self):
         """First uses paintit.py to create movie frame png, then run avconv to create a movie"""
         os.chdir(self.tmp_dir)
-        pymCmd = "pymol -qc %s -- s input.pdb input_output ." % join(self.program_dir, "paintit.py")
+        pymCmd = "pymol -qc %s -- s input.pdb input_output ." % resource_filename("aggrescan", join("data", "paintit.py"))
         logger.debug(module_name="pyMol", msg="Pymol ran with: %s" % pymCmd)
 
         try:

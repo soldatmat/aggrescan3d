@@ -5,6 +5,7 @@ import logger
 from os.path import join, abspath
 from subprocess import Popen, PIPE
 from glob import glob
+from pkg_resources import resource_filename
 import json
 import tarfile
 from postProcessing import prepare_output
@@ -82,12 +83,12 @@ def run_cabs(config, pdb_input="input.pdb"):
         json.dump(_sort_dict(my_dict=averages), avg)
     os.chdir(real_work_dir)
     _cleanup_files(work_dir=real_work_dir, cabs_dir=real_cabs_dir, input_pdb=pdb_input, top=top, clean=True)
-    superimpose(first_model="input.pdb", second_model="folded.pdb", program_dir=config["program_dir"])
+    superimpose(first_model="input.pdb", second_model="folded.pdb")
 
 
-def superimpose(first_model, second_model, program_dir):
+def superimpose(first_model, second_model):
     try:
-        pymol_cmd = ["pymol", "-cq", join(program_dir, "superimpose.pml"), "--", first_model, second_model]
+        pymol_cmd = ["pymol", "-cq", resource_filename("aggrescan", join("data", "superimpose.pml")), "--", first_model, second_model]
         out, err = Popen(pymol_cmd, stdout=PIPE, stderr=PIPE).communicate()
         if err:
             logger.warning(module_name="Pymol",

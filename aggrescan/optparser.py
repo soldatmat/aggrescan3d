@@ -47,10 +47,10 @@ def parse(options):
     data.extend(options)
     read = parser.parse_args(data)
 
-    magic = resource_filename('aggrescan', 'data/program_dir.txt')
-    with open(magic, 'r') as f:
-        program_dir = f.read().strip()
-
+    magic = resource_filename('aggrescan', 'data')
+    print magic
+    # with open(magic, 'r') as f:
+    #     program_dir = f.read().strip()
     cabs_config, foldx = '', ''
     if read.cabs_config:
         cabs_config = abspath(read.cabs_config)
@@ -72,7 +72,6 @@ def parse(options):
         'chain': read.chain,
         'movie': read.movie,
         'naccess': read.naccess,
-        'program_dir': program_dir,
         "foldx": foldx,
         'remote': read.remote,
         "cabs_dir": read.cabs_dir,
