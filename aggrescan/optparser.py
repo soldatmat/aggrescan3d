@@ -46,11 +46,14 @@ def parse(options):
     data.extend(options)
     read = parser.parse_args(data)
 
-    cabs_config, foldx = '', ''
+    # This is a safety measure in case a path is changed inside the program and the relative would be no longer valid
+    cabs_config, foldx, naccess = '', '', ''
     if read.cabs_config:
         cabs_config = abspath(read.cabs_config)
     if read.foldx:
         foldx = abspath(read.foldx)
+    if read.naccess:
+        naccess = abspath(read.naccess)
     work_dir = abspath(read.work_dir)
     tmp_dir = join(work_dir, "tmp")
     new_mut = _parse_mut(read.mutate)
@@ -66,7 +69,7 @@ def parse(options):
         'verbose': read.verbose,
         'chain': read.chain,
         'movie': read.movie,
-        'naccess': read.naccess,
+        'naccess': naccess,
         "foldx": foldx,
         'remote': read.remote,
         "cabs_dir": read.cabs_dir,
@@ -278,9 +281,11 @@ def get_parser_object():
                                  Please note pymol and avconv are used and need to be installed for this option to work""")
     parser.add_argument('-n',
                         '--naccess',
-                        default=False,
-                        action='store_true',
-                        help="""Probably temporary - run the simulation with naccess instead of freeSasa""")
+                        metavar="",
+                        default="",
+                        type=str,
+                        help="""Run the simulation with naccess instead of freeSasa. 
+                                Run this argument with a path to the naccess program exectuable.""")
     return parser
 
 

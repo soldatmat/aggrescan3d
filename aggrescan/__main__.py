@@ -7,6 +7,7 @@ import traceback as _tr
 
 _name = "Main"
 
+
 def _cleanup(aggrescan_job_instance):
     """
     Done to prevent a situation where Job raises an error on initialization and there is nothing to delete
@@ -24,7 +25,7 @@ def _cleanup(aggrescan_job_instance):
     except AttributeError:
         pass
 
-# TODO Since log is now opened and closed constantly is this whole struggle to close it necessary?
+
 def run_program():
     try:
         a = "dummy"  # to avoid cleanup on empty instances
@@ -58,6 +59,3 @@ def run_program():
             raise
         else:
             logger.exit_program()
-
-    finally:
-        logger.close_log()

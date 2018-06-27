@@ -24,7 +24,6 @@ setup(
         ]
     },
     package_data={'aggrescan': [os.path.join('data', '*'),
-                                os.path.join('data', 'naccess2.1.1', '*'),
                                 os.path.join('data', 'matrices', '*'),
                                 os.path.join('data', 'freesasa-2.0.1', 'src', 'freesasa')]}
 )

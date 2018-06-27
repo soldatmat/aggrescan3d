@@ -165,7 +165,6 @@ def prepare_output(work_dir="", final=True, model_name="", scores_to_pdb=False):
                       out_pdb=model_name+".pdb", work_dir=work_dir)
     if final:
         make_plots(data=data, work_dir=work_dir)
-        # TODO is this necessary with already appending?
         append_scores(a3d=os.path.join(work_dir, "A3D.csv"), in_pdb=os.path.join(work_dir, "folded.pdb"),
                       out_pdb=os.path.join(work_dir, "output.pdb"), work_dir=work_dir)
     return stats

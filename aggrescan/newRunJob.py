@@ -18,8 +18,6 @@ __all__ = ["Job"]
 _name = "runJob"
 
 
-# TODO Re-write the optparser?
-# TODO use new foldx command line utility to get around the mess of pdb file name-changing
 '''
 Note to future self:
 Pdb files fate during simulation is as follows:
@@ -27,7 +25,7 @@ original_input.pdb is kept during all the simulation and then renamed as input.p
 input.pdb is the foldx result at each simulation stage, and is the "current" file
 folded.pdb is a product of calculations usually soon renamed to input.pdb
 output.pdb is the final product of the simulation 
-Whole thing is a mess mostly due to how foldx works
+Whole thing is a mess mostly due to how foldx works (which has now improved but this program is still behind on it)
 '''
 
 
@@ -37,7 +35,7 @@ class Job:
             setattr(self, argName, argValue)
             logger.debug(module_name=_name, msg="Setting %s to %s" % (argName, argValue))
         self.config = config
-        if exists(self.work_dir): # TODO move directory handling to the logger
+        if exists(self.work_dir):
             if not isdir(self.work_dir):
                 raise logger.AggrescanError('Selected working directory: %s already exists and is not a directory. Quitting.' % self.work_dir,
                                             module_name=_name,
@@ -46,7 +44,7 @@ class Job:
                 raise logger.AggrescanError("The --overwrite options was seen. "
                                             "\nStopping the program to avoid overwriting files (workdir exists and contains output.pdb).",
                                             module_name=_name,
-                                            work_dir_error = True)
+                                            work_dir_error=True)
             else:
                 logger.warning(module_name=_name,
                                msg='Working directory already exists (possibly overwriting previous results -ow to prevent this behavior)')
@@ -61,17 +59,16 @@ class Job:
             os.mkdir(self.tmp_dir)
         except OSError:
             pass
-
+        if self.foldx:
+            self.foldx_handler = fold(foldx_dir=self.foldx, work_dir=self.work_dir,
+                                      script_dir=resource_filename("aggrescan", "data"))
         save_config_file(config=config, work_dir=self.work_dir)
 
-
     def runJob(self):
-        if self.foldx:
-            self.foldx_handler = fold(foldx_dir=self.foldx, script_dir=resource_filename("aggrescan", "data"))
-        to_display = self.chain or "all"
-        logger.info(module_name=_name, msg='Starting aggrescan3d job on: %s with %s chain(s) selected' % (self.protein, to_display))
+        logger.info(module_name=_name, msg='Starting aggrescan3d job on: %s with %s chain(s) selected' %
+                                           (self.protein, self.chain or "all"))
         logger.info(module_name=_name, msg="Creating pdb object from: %s" % self.protein)
-        pdbObj = pdb.Pdb(self.protein, output=join(self.work_dir,'input.pdb'), chain=self.chain)
+        pdbObj = pdb.Pdb(self.protein, output=join(self.work_dir, 'input.pdb'), chain=self.chain)
         pdbObj.validate()
         pdbObj.savePdbFile(path=join(self.work_dir, "original_input.pdb"))
         pdbObj.savePdbFile(path=join(self.tmp_dir, "input.pdb"))
@@ -106,7 +103,7 @@ class Job:
         prepare_output(work_dir=work_dir, final=final, model_name=model_name)
         try:
             os.chdir(self.tmp_dir)
-            sed_cmd = ["sed -i \'/^TER /d\' output.pdb"] #remove lines starting with TER
+            sed_cmd = ["sed -i \'/^TER /d\' output.pdb"]  # remove lines starting with TER
             out, err = Popen(sed_cmd, stdout=PIPE, stderr=PIPE, shell=True).communicate()
             if err:
                 logger.warning(module_name="sed", msg="sed reports an error while processing output.pdb: %s" % err)
@@ -151,8 +148,6 @@ class Job:
         os.chdir(self.tmp_dir)
         shutil.move(join(self.tmp_dir, "A3D.csv"), join(self.work_dir, "A3D.csv"))
         shutil.move(join(self.tmp_dir, "output.pdb"), join(self.work_dir, "output.pdb"))
-        if self.mutate:
-            shutil.move(join(self.tmp_dir, "MutantEnergyDiff"), join(self.work_dir, "MutantEnergyDiff"))
         shutil.move(join(self.work_dir, "original_input.pdb"), join(self.work_dir, "input.pdb"))
         extensions = [".svg", ".png"]
         for ext in extensions:
@@ -208,8 +203,8 @@ class Job:
             logger.debug(module_name="Avconv", msg="Exception caught: %s" % e2)
 
         finally:
-                fileList = os.listdir(self.tmp_dir)
-                for f in fileList:
+                file_list = os.listdir(self.tmp_dir)
+                for f in file_list:
                     if ".png" in f:
                         os.remove(f)
 

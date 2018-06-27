@@ -123,7 +123,7 @@ class Protein:
     def out_csv(self):
         """Save the complete output in a csv file"""
         csv_file = os.path.join(self.out_dir, "A3D.csv")
-        c = csv.writer(open(csv_file, "a+"))
+        c = csv.writer(open(csv_file, "w"))
         if os.stat(csv_file).st_size == 0:
             c.writerow(["protein", "chain", "residue", "residue_name", "score"])
         for res in self.residues:

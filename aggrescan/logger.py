@@ -75,13 +75,9 @@ def setup(log_level=2, remote=False, work_dir=''):
         else:
             _stream.close()
             _stream = _log_path
+    if sys.platform.startswith('win'):
+        _color = False  # Windows doesn't support this way of coloring its logs in the command line
     info(_name, 'Verbosity set to: ' + str(log_level) + " - " + log_levels[log_level])
-
-
-def close_log():
-    # if _stream is not sys.stderr and not _stream.closed:
-    #     _stream.close()
-    pass # TODO this might be unneccesary at this point, stream is opened and closed inside log function
 
 
 def log_files():
@@ -216,13 +212,13 @@ class AggrescanError(Exception):
         and hopefully subclasses will do more in the future"""
     def __init__(self, *args, **kwargs):
         self.module_name = ""
-        self.err_file = ""
         self.log_if_remote = ""
         self.work_dir_error = ""
         self.error_msg = ""
+        self.err_file = ""
         if "module_name" in kwargs:
             self.module_name = kwargs["module_name"]
-        if "err_file" in kwargs:
+        if "err_file" in kwargs:    # Prevents the error log from being created - since the error is path/dir related
             self.err_file = kwargs["err_file"]
         if "work_dir_error" in kwargs:
             self.work_dir_error = True
@@ -230,7 +226,10 @@ class AggrescanError(Exception):
         if args:
             self.error_msg = args[0]
         Exception.__init__(self, *args)
-    # TODO remove custom filenames for errors and merge into Aggrescan.error (except for CABS maybe) 
+    # This function and err_file serve a somewhat convoluted function - they split what is the message
+    # to be displayed on screen and the one that would be logged in a file into two separate places using a proxy -
+    # extra error file
+
     def generate_error_file(self):
         global _work_dir
         if not self.work_dir_error:
@@ -262,7 +261,7 @@ class ASAError(AggrescanError):
     def __init__(self, program_name, filename):
         _module_name = "ASA"
         msg = "Aggrescan encountered an error while performing accessibility calculations with %s. " \
-              "See the details in %s" % (program_name, filename)
+              "See the details in the Aggrescan.error file in your working directory." % program_name
         AggrescanError.__init__(self, msg, module_name=_module_name, err_file=filename)
 
 

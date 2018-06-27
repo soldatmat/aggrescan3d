@@ -16,7 +16,7 @@ class FoldxWrap:
     If the file is not present in scripts dir, the class will attempt to create it
     This class can be used to run energy minimization and mutant creation with foldx
     """
-    def __init__(self, foldx_dir="/home/olek/tests/aggrescan3d/aggrescan/data/FoldX3.0", script_dir="", work_dir=""):
+    def __init__(self, foldx_dir="", script_dir="", work_dir=""):
         self.bin_dir = foldx_dir
         self.script_dir = script_dir
         self.fold_config = join(self.script_dir, "repairPDB.txt")
@@ -48,7 +48,6 @@ class FoldxWrap:
             except IOError:
                 raise logger.FoldXError("FoldX didn't produce expected repair files. "
                                         "Can't continue without it. This is unexpected and could indicate FoldX issues.")
-            self._cleanup()
 
     def build_mutant(self, working_dir="", mutation_list=""):
         os.chdir(working_dir)
@@ -61,7 +60,7 @@ class FoldxWrap:
         except IOError:
             raise logger.FoldXError("FoldX didn't produce expected mutant file. "
                                     "Can't continue without it. This is unexpected and could indicate FoldX issues.")
-        self._cleanup(mut=True)
+        self._cleanup()
 
     @staticmethod
     def _run_foldx(cmd, msg='', outfile=''):
@@ -74,30 +73,25 @@ class FoldxWrap:
         logger.to_file(filename=outfile, content=out, allow_err=False)
 
 # TODO proper cleanup handling this is a mess + is this even necessary?
-    def _cleanup(self, mut=False):
-        """Remove symlinks and unnecessary files from a directory after a run"""
-        os.unlink("rotabase.txt")
-        os.unlink("repairPDB.txt")
-        os.remove("finalRepair.out")
-        if mut:
-            with open("Dif_input_Repair.fxout", 'r') as enelog:
-                d = enelog.readlines()[-1]
-                d = d.split()[1] + " kcal/mol"
-                logger.to_file(filename=join(self.agg_work_dir, "MutantEnergyDiff"), content=d)
+    def _cleanup(self):
+        with open("Dif_input_Repair.fxout", 'r') as enelog:
+            d = enelog.readlines()[-1]
+            d = d.split()[1] + " kcal/mol"
+            logger.to_file(filename=join(self.agg_work_dir, "MutantEnergyDiff"), content=d)
 
-            try:
-                os.mkdir(join(self.agg_work_dir, "foldxOutput"))
-            except OSError:
-                logger.log_file(module_name=_name, msg="Couldn't create foldxOutput folder (probably already exists)")
-            os.remove("individual_list.txt")
-            shutil.move("Raw_input_Repair.fxout",
-                        join(self.agg_work_dir, "foldxOutput/Stability_RepairPDB_input.fxout"))
-            shutil.move("Dif_input_Repair.fxout",
-                        join(self.agg_work_dir, "foldxOutput/Dif_BuildModel_RepairPDB_input.fxout"))
+        try:
+            os.mkdir(join(self.agg_work_dir, "foldxOutput"))
+        except OSError:
+            logger.log_file(module_name=_name, msg="Couldn't create foldxOutput folder (probably already exists)")
+        shutil.move("Raw_input_Repair.fxout",
+                    join(self.agg_work_dir, "foldxOutput/Stability_RepairPDB_input.fxout"))
+        shutil.move("Dif_input_Repair.fxout",
+                    join(self.agg_work_dir, "foldxOutput/Dif_BuildModel_RepairPDB_input.fxout"))
 
     def _check_files(self):
         if not isfile(join(self.bin_dir,"rotabase.txt")) or not isfile(join(self.bin_dir,"foldx")):
-            raise logger.FoldXError("Provided FoldX directory (%s) misses either %s or %s " % (self.bin_dir, "rotabase.txt", "foldx") +
+            raise logger.FoldXError("Provided FoldX directory (%s) misses either %s or %s " %
+                                    (self.bin_dir, "rotabase.txt", "foldx") +
                                     "files which are required for the program to run.")
         if not isfile(self.fold_config):
             try:
