@@ -691,7 +691,6 @@ function load3Dmol(o) {
         viewer.zoomTo();
         viewer.render();
         if (rotating == 0) {
-            pass;
         }
         else {
             intervals.push(setInterval(function() { viewer.rotate(1); }, 50));
