@@ -21,12 +21,11 @@ while all_files:
         for i in glob.glob(join(item, "*")):
             all_files.append(i)
 final_list.append((os.path.join(os.path.expanduser("~"), 'a3d_standalone'), ['runserver.py']))
-print final_list
 
 
 setup(
     name='Aggrescan3D',
-    version='0.9.4',
+    version='0.9.5',
     packages=['aggrescan'],
     url='https://bitbucket.org/lcbio/aggrescan3d',
     license='free for non-commercial users',
