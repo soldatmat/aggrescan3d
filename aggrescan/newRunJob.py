@@ -50,7 +50,7 @@ class Job:
                                msg='Working directory already exists (possibly overwriting previous results -ow to prevent this behavior)')
         else:
             try:
-                os.mkdir(self.work_dir)
+                os.makedirs(self.work_dir)
             except OSError:
                 raise logger.AggrescanError("Could not create working directory at %s" % self.work_dir,
                                             module_name=_name,

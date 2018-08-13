@@ -75,8 +75,13 @@ def save_uri(jobid):
         while os.path.isfile(os.path.join(app.config['PICTURES'], filename)):
             # TODO this will be bad if more dots, fix maybe
             filename = filename.split(".")[0] + "_1" + "." + filename.split(".")[-1]   # Prevent overwriting
-        with open(os.path.join(app.root_path, 'pictures', filename), 'wb') as f:
-            f.write(picture.decode('base64'))
+        try:
+            with open(os.path.join(app.root_path, 'pictures', filename), 'wb') as f:
+                f.write(picture.decode('base64'))
+        except IOError:
+            os.makedirs(os.path.join(app.root_path, 'pictures'))
+            with open(os.path.join(app.root_path, 'pictures', filename), 'wb') as f:
+                f.write(picture.decode('base64'))
         query_db("INSERT INTO pictures (jid, filename, type, model) \
                  VALUES(?,?,?,?)",
                  [jobid, filename, type, model], insert=True)
