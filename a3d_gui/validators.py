@@ -8,7 +8,7 @@ from utils import query_db
 from wtforms.validators import DataRequired, Length, Email, optional, \
     ValidationError, NumberRange
 
-from a3dflex_modules.parsePDB import PdbParser
+from parsePDB import PdbParser
 # from config_manager import config
 
 ###

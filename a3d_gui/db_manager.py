@@ -10,7 +10,7 @@ from utils import query_db, unique_id
 from job_handling import delete_files, check_jobs
 from create_config import reverse_config
 from os.path import join, abspath, isfile
-from a3dflex_modules.parsePDB import PdbParser
+from parsePDB import PdbParser
 """
 Module intended for simple database operations for the Aggrescan3D standalone app
 CAUTION! Some of the functions here perform file deletion as well as process killing                        
@@ -35,19 +35,24 @@ def create_new_database(new_database):
                               "(Or just press Enter this can be done later on)\n")
         conn.commit()
         # If the db didn't exist maybe the user wants to input the foldx location?
-        if os.path.isdir(foldx_loc):
-            if os.path.isfile(os.path.join(foldx_loc, 'rotabase.txt')):
-                c.execute("INSERT INTO system_data(foldx_path) VALUES(?)", [foldx_loc])
+        try:
+            if os.path.isdir(foldx_loc):
+                if os.path.isfile(os.path.join(foldx_loc, 'rotabase.txt')):
+                    c.execute("INSERT INTO system_data(foldx_path) VALUES(?)", [foldx_loc])
+                else:
+                    c.execute("INSERT INTO system_data(foldx_path) VALUES(?)", ["Not specified"])
+                    print "%s Is not a valid FoldX directory (missing rotabase.txt file). " \
+                          "Use the gui to specify a valid location" % foldx_loc
             else:
-                c.execute("INSERT INTO system_data(foldx_path) VALUES(?)", ["Not specified"])
-                print "%s Is not a valid FoldX directory (missing rotabase.txt file). " \
-                      "Use the gui to specify a valid location" % foldx_loc
-        else:
-            c.execute("INSERT INTO system_data(foldx_path) VALUES(?)", ["Not specified"])
-            print "%s is not a directory. If you wish to use foldX in the " \
-                  "gui specify a valid address when starting the job" % foldx_loc
-        conn.commit()
-        conn.close()
+                c.execute("INSERT INTO system_data(foldx_path) VALUES(?)", ["/home/FoldX"])  # Default value for Docker Image usage
+                print "%s is not a directory. If you wish to use foldX in the " \
+                      "gui specify a valid address when starting the job" % foldx_loc
+        except EOFError:
+            c.execute("INSERT INTO system_data(foldx_path) VALUES(?)",
+                      ["/home/FoldX"])  # Default value for Docker Image usage
+        finally:
+            conn.commit()
+            conn.close()
     except sqlite3.Error as e:
         raise ValidationError("An error occurred while trying to create a database: %s" % e)
     finally:

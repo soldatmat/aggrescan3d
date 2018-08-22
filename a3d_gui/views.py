@@ -1,15 +1,9 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
-import os
-import re
+
 import json
 import shutil
-import urllib2
-import numpy as np
-from StringIO import StringIO
-from collections import OrderedDict
-import gzip
 
 from flask import render_template, url_for, request, flash, redirect, jsonify, g, abort, Response
 
