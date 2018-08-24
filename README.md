@@ -87,6 +87,7 @@ docker pull lcbio/a3d_server
 #### 4. Running the Docker container
  
  The basic goal of the conatiner is to provide a server-like service locally. We recommend to use a following command (explained below):
+ 
 ```
 #!bash
 docker run --name a3d_service -p 5000:5000 -v /your/absolute/path/to/FoldX:/home/FoldX --restart unless-stopped -d a3d_server
@@ -98,12 +99,13 @@ docker run --name a3d_service -p 5000:5000 -v /your/absolute/path/to/FoldX:/home
  - The -d option is the name of the image (might vary if one created a custom image) 
  
 To stop the service: 
- ```
+
+```
 #!bash
 docker stop a3d_service 
 ```
 To copy files from container to local system (results on the container are stored inside /opt/conda/lib/python2.7/site-packages/a3d_gui/computations/):
- ```
+```
 #!bash
 docker cp a3d_service:path/inside/the/container local/path
 ```
