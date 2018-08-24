@@ -52,8 +52,7 @@ users facing compatibility and installation issues.
  
 ### Beginner's tutorial
  
- While we recommend Docker images only for users already familiar with the technology and cannot provide a ground-up guide 
- on Docker usage we offer some tips and further reading material:
+ While we cannot provide a ground-up guide on Docker usage we do provide basic instructions and further reading material that should make it possible to use this without prior experience. This tutorial is Linux oriented but Docker is also available on Windows10 Pro.
  
 #### 1. Installing Docker
  
@@ -67,11 +66,7 @@ users facing compatibility and installation issues.
  
  To do that one has to create their own image based on our conda image.
  
- - Create a new folder and cd into it 
-```
-#!bash
-mkdir docker_build && cd docker_build
-```
+ - Create a new folder and cd into it ```mkdir docker_build && cd docker_build```
  - Create a Dockerfile and copy the contents which can be found [here](https://hub.docker.com/r/lcbio/a3d_server/)
  - Uncomment the suggested lines and replace XXXX with your Modeller licence key
  - Run ```docker build -t image_name .``` 
@@ -95,29 +90,20 @@ docker run --name a3d_service -p 5000:5000 -v /your/absolute/path/to/FoldX:/home
  - The name command will assign a name to your container which will make it easier to manipulate it in the future
  - The -p option exposes your container's 5000 port to your machine's 5000 port. This will mean that you can access the service from your machine. 
  - The -v option mounts your FoldX folder inside the container which makes it available to the service. This is necessary if you wish to use the stability calculations or mutations. Please leave the second part (after ':') unchanged and make sure you provide an absoulte path.
- - The restrart unless-stopped will restart the container with systme restart meaning it will be always available (And also always blocking your 5000 port mind you). 
+ - The restrart unless-stopped will restart the container on system restart meaning it will be always available (Blocking port 5000 though). 
  - The -d option is the name of the image (might vary if one created a custom image) 
  
-To stop the service: 
+ Addition interaction with the container can be performed as follows:
 
-```
-#!bash
-docker stop a3d_service 
-```
-To copy files from container to local system (results on the container are stored inside /opt/conda/lib/python2.7/site-packages/a3d_gui/computations/):
-```
-#!bash
-docker cp a3d_service:path/inside/the/container local/path
-```
-To delete the container (*this will delete all the simulation results that were not copied to the filesystem!*)
- ```
-#!bash
-docker rm a3d_service
-```
+ - To stop the service: ```docker stop a3d_service```
+ - To start it again: ```docker start a3d_service```
+ - To restart a running container (in case it hung, etc): ```docker start a3d_service ```
+ - To copy files from container to local system (results on the container are stored inside /opt/conda/lib/python2.7/site-packages/a3d_gui/computations/): ```docker cp a3d_service:path/inside/the/container local/path```
+ - To delete the container (*this will delete all the simulation results that were not copied to the filesystem!*): ```docker rm a3d_service```
 
- To interact with the container's console for purposes other than the server run it via:
+ To interact with the container's console for purposes other than the server run it via which will give access to a shell with aggrescan installed: 
  
- ```docker run --name my_container a3d_server /bin/bash```
+```docker run --name my_container a3d_server /bin/bash```
  
 #### 5. Further reading 
  
