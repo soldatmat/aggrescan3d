@@ -68,7 +68,7 @@ users facing compatibility and installation issues.
  To do that one has to create their own image based on our conda image.
  
  - Create a new folder and cd into it 
- ```
+```
 #!bash
 mkdir docker_build && cd docker_build
 ```
@@ -80,9 +80,10 @@ mkdir docker_build && cd docker_build
 #### 3. Get the *Aggrescan3D* image (skip if you did point 2)
   
  To make the image available on your system run:
-
-- ```docker pull lcbio/a3d_server```
-
+```
+#!bash
+docker pull lcbio/a3d_server
+```
 #### 4. Running the Docker container
  
  The basic goal of the conatiner is to provide a server-like service locally. We recommend to use a following command (explained below):
