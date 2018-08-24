@@ -91,7 +91,7 @@ docker run --name a3d_service -p 5000:5000 -v /your/absolute/path/to/FoldX:/home
  - The -p option exposes your container's 5000 port to your machine's 5000 port. This will mean that you can access the service from your machine. 
  - The -v option mounts your FoldX folder inside the container which makes it available to the service. This is necessary if you wish to use the stability calculations or mutations. Please leave the second part (after ':') unchanged and make sure you provide an absoulte path.
  - The restrart unless-stopped will restart the container on system restart meaning it will be always available (Blocking port 5000 though). 
- - The -d option is the name of the image (might vary if one created a custom image) 
+ - The -d options means detach - the container will run in the background  
  
  Addition interaction with the container can be performed as follows:
 
