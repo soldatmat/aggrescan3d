@@ -15,6 +15,8 @@ This is a repository for Aggrescan3D standalone application.
 
 [5. Docker image](#markdown-header-docker-image)
 
+---
+
 ## Introduction
 *Aggrescan3D* can be installed on Linux, macOS or Windows. This comprehensive tutorial is aimed to guide users through the installation process and is split into three parts for corresponding systems. 
 
@@ -357,9 +359,7 @@ docker run --name a3d_service -p 5000:5000 -v /your/absolute/path/to/FoldX:/home
  
  - Running docker images [explained](https://www.pluralsight.com/guides/docker-a-beginner-guide)
  - We found [this](https://docker-curriculum.com/) guide to be quite informative and well-written. 
- 
 
-### To check if everything went well: 
 
 
 
