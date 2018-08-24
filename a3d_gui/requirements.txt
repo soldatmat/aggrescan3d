@@ -4,4 +4,5 @@ wtforms
 psutil
 numpy
 flask_wtf
-bokeh
+bokeh==0.13.0
+argparse>=1.1
