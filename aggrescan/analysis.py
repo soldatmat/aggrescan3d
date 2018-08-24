@@ -31,12 +31,20 @@ def _run_aggrescan(target, working_dir, config):
 
 
 def _run_free_sasa(target="folded.pdb", agg=""):
-    # TODO conda build freesasa on target system and find the proper pathing/cmd
+    # Make sure that the exception exists on Linux systems and such
+    if not getattr(__builtins__, "WindowsError", None):
+        class WindowsError(OSError):
+            pass
     sasa_dir = resource_filename('aggrescan', join("data", "freesasa-2.0.1", "src", "freesasa"))
     sasa_cmd = [sasa_dir, "--resolution", "100", target, "--radii", "naccess", "--format", "pdb", "--format", "rsa"]
     logger.debug(module_name="freeSasa", msg="Starting freeSasa with %s" % " ".join(sasa_cmd))
     _fname = join(agg, "ASA.error")
-    out, err = Popen(sasa_cmd, stdout=PIPE, stderr=PIPE).communicate()
+    try:
+        out, err = Popen(sasa_cmd, stdout=PIPE, stderr=PIPE).communicate()
+    except WindowsError:
+        sasa_dir = resource_filename('aggrescan', join("data", "freesasa.exe"))
+        sasa_cmd = [sasa_dir, "--resolution", "100", target, "--radii", "naccess", "--format", "pdb", "--format", "rsa"]
+        out, err = Popen(sasa_cmd, stdout=PIPE, stderr=PIPE).communicate()
     if err:
         logger.to_file(_fname, content=err)
         for line in err.split("\n"):
