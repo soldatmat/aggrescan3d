@@ -32,13 +32,261 @@ and download a Python 2.7 installation for your target operating system. Further
 
 ## Windows users
 
+#### 1. Python 2.7 
+
+##### Anaconda distribution 
+
+If you have chosen to use Anaconda this step is already done. 
+
+* Please do note that at this point you should always use  the Anaconda Prompt available in the start menu under that name instead of the regular command prompt.
+
+##### Vanilla Python distribution   
+
+- Follow instructions on [python.org](https://python.org). During the installation process select to include pip and setuptools as those will be necessary. 
+- Add Python27/Scripts (by default under C:\Python27\Scripts) folder to your PATH. This folder contains pip which will install CABS as well as it is the folder which will contain the CABS-flex program once its installed.
+
+Follow the steps described in GFortran section. The folder should be located at ```C:\Python27\Scripts``` by default so either follow the steps in the Control Panel or type:
+
+```
+set PATH=%PATH%;C:\Python27\Scripts
+``` 
+
+- Note that you have to re-type that in each command prompt in which you want to use *pip* or *CABS-flex*.  
+
+##### pip not installed with Python
+
+If you chose not to install pip with your Python installation you need to do that manually. 
+Assuming you've already made Python2.7 accessible under command "python", download [this](https://bootstrap.pypa.io/get-pip.py) script, 
+change to the directory with downloaded script and run:
+
+```python get-pip.py```
+ 
+##### Correctness test 
+To check if pip (hence also Python) are working open a  `command
+prompt` (press `cmd + R`; enter "cmd"; hit `enter`) and run the following command:
+
+```pip freeze```
+
+This should list all the packages that you have currently installed.
+
+If you wish to check that you have the correct Python version add the Python binary (python.exe) replacing the example path with your respective one:
+
+```set PATH=%PATH%;C:\Python27``` 
+
+And then type:
+
+```python --version```
+
+Minimum recommended python version for CABSflex is 2.7.12 but as low as 2.7.6 should work. We recommend that you download the latest version from
+[python.org](https://python.org).
+
+#### 2. FoldX (optional)
+
+ In order to run stability calculations or mutant calculations FoldX has to be present on the system and PATH to it provided to the program upon running a calculation. 
+ 
+ FoldX is free for academic use and the licence can be obtained at http://foldxsuite.crg.eu/ 
+
+#### 3. *CABS-flex* (optional)
+
+ In order to run the dynamic mode (*highly recommneded*) one has to install *CABS-flex*. Detailed instructions how to do so can be found [here](https://bitbucket.org/lcbio/cabsflex/src/master/README.md)
+
+#### 4. *Aggrescan3D*
+##### Anaconda users
+In your Anaconda Prompt type:
+
+```conda install -c lcbio aggrescan3d```
+
+##### Vanilla Python
+In the regular command prompt type:
+
+```pip install aggrescan3d```
+
+##### Correctness test 
+Run a simulation of lcbio's favorite 2gb1 with:
+
+```aggrescan3d -i 2gb1 -w test_run -v 4```
+
+- If the result is `'aggrescan3d' is not recognized as an internal or external command, operable program or batch file.` it means that your Python's Scripts folder is not on the PATH variable.
+- If you see a ```Simulation completed successfully``` message, congratulations you have completed your first *aggrescan3d* simulation. 
+
+To check if the server app works:
+
+```a3d_server```
+
+- Open your favourite web browser (Be warned though - Internet Explorer will not be able to provide full functionality)
+- Go to localhost:5000
+- ** Some of the app functionality might not work on the Windows system (namely job stopping) and the app is generally less responsive and more prone to hang should work well in most cases though ** 
+
 ---
 
 ## Linux users ##
 
+#### 1. Python 2.7 
+
+##### Anaconda distribution 
+
+If you have chosen to use Anaconda this step is already done. Anaconda installer should ask you if you want it to be added to your PATH, 
+for most users this is desirable because it means that when typing ```python``` it will call Anaconda's Python rather than regular one.  
+
+* Check if the ```python``` command refers to Anaconda Python type:
+
+```python --version```
+
+The output should be something like ```Python 2.7.14 :: Anaconda, Inc. ```. If it is not add a following line to your ~/.bashrc file (found in the user's home directory) 
+replacing the path with your anaconda's installation path:
+
+```export $PATH="/absolute/path/to/anaconda2/bin:$PATH"```
+
+and then close and reopen the terminal or simply run:
+
+```source ~/.bashrc```
+
+##### Vanilla Python distribution   
+
+Python 2.7 should be present on all unix systems, to verify the version, open your terminal and type:
+
+```python --version```
+
+We recommended python version for 2.7.12 or higher but earlier releases might also work. 
+
+##### pip not installed with Python
+
+pip should also be installed by default on most unix systems, verify that it works issuing the following command:
+
+```pip freeze```
+
+This should return a list of installed packages for your Python. 
+if that is not the case install it using your system's package manager:
+
+```sudo apt-get install python-pip```
+
+#### 2. FoldX (optional)
+
+ In order to run stability calculations or mutant calculations FoldX has to be present on the system and PATH to it provided to the program upon running a calculation. 
+ 
+ FoldX is free for academic use and the licence can be obtained at http://foldxsuite.crg.eu/ 
+
+#### 3. *CABS-flex* (optional)
+
+ In order to run the dynamic mode (*highly recommneded*) one has to install *CABS-flex*. Detailed instructions how to do so can be found [here](https://bitbucket.org/lcbio/cabsflex/src/master/README.md)
+
+#### 4. *Aggrescan3D*
+##### Anaconda users
+Simply type:
+
+```conda install -c lcbio aggrescan3d```
+
+##### Vanilla Python
+Simply type:
+
+```pip install aggrescan3d```
+
+##### **Troubleshooting**
+
+- If pip install fails due to writing rights **do not use sudo pip install.** 
+
+- Depending on your privileges and the way your system is managed you might want or need to install *Aggrescan3D* just for the current user:
+
+```pip install --user aggrescan3d```
+
+- When using the --user flag the binary is placed in a folder that is usually not on your PATH. Usually it is located in your 
+```$HOME/.local/bin``` but check if that is the case before continuing. Once you located the binary add its location to your path via editing your .bashrc folder in home directory. Add the line:
+
+```export PATH="$HOME/.local/bin:$PATH"```
+
+##### Correctness test 
+Run a simulation of lcbio's favorite 2gb1 with:
+
+```aggrescan3d -i 2gb1 -w test_run -v 4```
+
+- If the result is `'aggrescan3d' is not recognized as an internal or external command, operable program or batch file.` it means that your Python's Scripts folder is not on the PATH variable.
+- If you see a ```Simulation completed successfully``` message, congratulations you have completed your first *aggrescan3d* simulation. 
+
+To check if the server app works:
+
+```a3d_server```
+
+- Open your favourite web browser
+- Go to 0.0.0.0:5000 (if the server is not responding depending on the loopback settings localhost:5000 might work)
+
 ---
 
 ## macOS users
+
+#### 1. Python 2.7 
+
+##### Anaconda distribution 
+If you have chosen to use Anaconda this step is already done. Anaconda installer should ask you if you want it to be added to your PATH, 
+for most users this is desirable because it means that when typing ```python``` it will call Anaconda's Python rather than regular one.  
+* Check if the ```python``` command refers to Anaconda Python type:
+
+```python --version```
+
+If the result doesnt include the word Anaconda it means your system is using other Python version by default this can be changed by prepending Anaconda to your PATH.
+
+- Move into home directory
+- Create a .bash_profile file using a text editor (like nano) ```nano .bash_profile```
+- Add the line ```export PATH="/absolute/path/to/anaconda2/bin:$PATH"``` with your respective path to anaconda2 installation
+- Save the file and relaunch the terminal 
+
+##### Vanilla Python distribution   
+
+macOS comes with *Python2.7* already installed. To check if you have the correct Python version open the `Terminal.app` and type:
+
+```python --version```
+
+If you get the message: `bash: python: command not found` it may mean that your system doesn't have Python installed, or
+Python's binary is not in the system `PATH`. To check this run in the `Terminal.app` the following command:
+
+```/Library/Frameworks/Python.framework/Versions/2.7/bin/python --version```
+
+If you still get the message: `bash: python: command not found` you need to install *Python2.7*. Otherwise add Python's
+binary to the system's `PATH` by running in the `Terminal.app` the following command and tehn reopen the terminal:
+
+```echo "export PATH=/Library/Frameworks/Python.framework/Versions/2.7/bin/:$PATH" >> ~/.bash_profile```
+
+##### pip not installed with Python
+
+Assuming you've already installed Python2.7 and made it accessible under command "python" simply install pip via setuptools by:
+
+```sudo easy_install pip```
+#### 2. FoldX (optional)
+
+ In order to run stability calculations or mutant calculations FoldX has to be present on the system and PATH to it provided to the program upon running a calculation. 
+ 
+ FoldX is free for academic use and the licence can be obtained at http://foldxsuite.crg.eu/ 
+
+#### 3. *CABS-flex* (optional)
+
+ In order to run the dynamic mode (*highly recommneded*) one has to install *CABS-flex*. Detailed instructions how to do so can be found [here](https://bitbucket.org/lcbio/cabsflex/src/master/README.md)
+
+#### 4. *Aggrescan3D*
+##### Anaconda users
+Simply type:
+
+```conda install -c lcbio aggrescan3d```
+
+##### Vanilla Python
+Simply type:
+
+```pip install aggrescan3d```
+
+##### Correctness test 
+Run a simulation of lcbio's favorite 2gb1 with:
+
+```aggrescan3d -i 2gb1 -w test_run -v 4```
+
+- If the result is `'aggrescan3d' is not recognized as an internal or external command, operable program or batch file.` it means that your Python's Scripts folder is not on the PATH variable.
+- If you see a ```Simulation completed successfully``` message, congratulations you have completed your first *aggrescan3d* simulation. 
+
+To check if the server app works:
+
+```a3d_server```
+
+- Open your favourite web browser
+- Go to 0.0.0.0:5000 (if the server is not responding depending on the loopback settings localhost:5000 might work)
+
+---
 
 ## Docker image
 
@@ -113,9 +361,5 @@ docker run --name a3d_service -p 5000:5000 -v /your/absolute/path/to/FoldX:/home
 
 ### To check if everything went well: 
 
-For a quick overview on program options and functionality please read and run provided configReadme.ini file and carefully go through the output it produces when run with 
-```
-#!bash
-aggrescan -c configReadme.ini
-```
+
 
