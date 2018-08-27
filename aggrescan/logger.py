@@ -2,6 +2,7 @@ import os
 import sys
 from time import time, strftime, gmtime
 import textwrap
+import platform
 
 _name = "Logger"
 
@@ -75,8 +76,9 @@ def setup(log_level=2, remote=False, work_dir=''):
         else:
             _stream.close()
             _stream = _log_path
-    if sys.platform.startswith('win'):
+    if platform.system() == "Windows":
         _color = False  # Windows doesn't support this way of coloring its logs in the command line
+        _prefix = log_levels
     info(_name, 'Verbosity set to: ' + str(log_level) + " - " + log_levels[log_level])
 
 

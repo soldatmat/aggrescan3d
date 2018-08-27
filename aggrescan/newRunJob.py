@@ -101,16 +101,6 @@ class Job:
 
     def post_processing(self, work_dir="", final=True, model_name="folded"):
         prepare_output(work_dir=work_dir, final=final, model_name=model_name)
-        try:
-            os.chdir(self.tmp_dir)
-            sed_cmd = ["sed -i \'/^TER /d\' output.pdb"]  # remove lines starting with TER
-            out, err = Popen(sed_cmd, stdout=PIPE, stderr=PIPE, shell=True).communicate()
-            if err:
-                logger.warning(module_name="sed", msg="sed reports an error while processing output.pdb: %s" % err)
-            os.chdir(self.work_dir)
-        except:
-            logger.critical(module_name="sed",
-                            msg="sed failed, most likely output.pdb file was not generated due to a previous error")
 
     def findMutations(self, pdb_obj=None):
         chain_numbering = pdb_obj.getChainIdxResname()

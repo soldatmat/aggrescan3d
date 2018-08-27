@@ -33,9 +33,15 @@ def run_job(working_dir):
     try:
         os.chdir(working_dir)
         process = Popen(["aggrescan", "-c", "config.ini"],
-                        stdout=open("/dev/null", 'w'),
-                        stderr=open("/dev/null", 'w'),
+                        stdout=PIPE,
+                        stderr=PIPE,
                         preexec_fn=os.setpgrp)    # hopefully the prevents the job from dying with the server
+        return process.pid
+    except AttributeError:  # Windows band-aid
+        os.chdir(working_dir)
+        process = Popen(["aggrescan", "-c", "config.ini"],
+                        stdout=PIPE,
+                        stderr=PIPE)
         return process.pid
     finally:
         os.chdir(curr_dir)  # It is crucial that python stays within its starting directory

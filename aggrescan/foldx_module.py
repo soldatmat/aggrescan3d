@@ -3,9 +3,13 @@ import shutil
 import logger
 from subprocess import PIPE, Popen
 from os.path import join, isfile
+import platform
 
 _name = "FoldX"
-
+if platform.system() == "Windows":
+    _bin_name = "foldx.exe"
+else:
+    _bin_name = "foldx"
 # TODO once this is working again re-write given the fact that command line rather than files can be now used
 # TODO maybe exploit the new foldx options for a cleaner pipeline of the pdb files etc
 
@@ -37,9 +41,10 @@ class FoldxWrap:
         try:
             os.symlink(join(self.bin_dir, "rotabase.txt"), join(working_dir, "rotabase.txt"))
             os.symlink(join(self.script_dir, "repairPDB.txt"), join(working_dir, "repairPDB.txt"))
-        except OSError:
-            pass
-        fold_cmd = [join(self.bin_dir, "foldx"), "-f", "repairPDB.txt"]
+        except (OSError, AttributeError):   # Windows will not necessarily allow symlink creation
+            shutil.copyfile(join(self.bin_dir, "rotabase.txt"), join(working_dir, "rotabase.txt"))
+            shutil.copyfile(join(self.script_dir, "repairPDB.txt"), join(working_dir, "repairPDB.txt"))
+        fold_cmd = [join(self.bin_dir, _bin_name), "-f", "repairPDB.txt"]
         self._run_foldx(cmd=fold_cmd, msg="Starting FoldX energy minimalization", outfile="finalRepair.out")
         if cleanup:
             try:
@@ -53,7 +58,7 @@ class FoldxWrap:
         os.chdir(working_dir)
         logger.to_file(filename="individual_list.txt", content=mutation_list)
         self.minimize_energy(working_dir=working_dir, cleanup=False)
-        _cmd = [join(self.bin_dir, "foldx"), "-f", self.mut_fold_config]
+        _cmd = [join(self.bin_dir, _bin_name), "-f", self.mut_fold_config]
         self._run_foldx(cmd=_cmd, msg="Building mutant model", outfile="buildMutant.out")
         try:
             shutil.move("input_Repair_1.pdb", "input.pdb")
@@ -89,9 +94,9 @@ class FoldxWrap:
                     join(self.agg_work_dir, "foldxOutput/Dif_BuildModel_RepairPDB_input.fxout"))
 
     def _check_files(self):
-        if not isfile(join(self.bin_dir,"rotabase.txt")) or not isfile(join(self.bin_dir,"foldx")):
+        if not isfile(join(self.bin_dir,"rotabase.txt")) or not isfile(join(self.bin_dir,_bin_name)):
             raise logger.FoldXError("Provided FoldX directory (%s) misses either %s or %s " %
-                                    (self.bin_dir, "rotabase.txt", "foldx") +
+                                    (self.bin_dir, "rotabase.txt", _bin_name) +
                                     "files which are required for the program to run.")
         if not isfile(self.fold_config):
             try:
