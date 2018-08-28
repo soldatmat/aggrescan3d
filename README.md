@@ -1,4 +1,4 @@
-# README #
+ # README #
 This is a repository for Aggrescan3D standalone application. 
 
 ## Detailed instructions and tutorials are provided on [Aggrescan3D WIKI PAGE](https://bitbucket.org/lcbio/aggrescan3d/wiki/Home) ##
@@ -25,7 +25,7 @@ and conda package manager which allows for an easier and less error prone instal
 and download a Python 2.7 installation for your target operating system. Further steps will give specific instructions for conda users as well as for vanilla python.
 
 ##### Tips for users who are not familiar with Python or using command prompt/ terminal:
-- *Python3.X* is **NOT** the latest version of *Python2.7* and you should always use *Python2.7* to run CABS-flex.
+- *Python3.X* is **NOT** the latest version of *Python2.7* and you should always use *Python2.7* to run Aggrescan3D.
 - Throughout this tutorial a PATH will be frequently mentioned. PATH is a variable that tells the system where to look for your installed programs when you issue commands. Detailed instructions on how to modify it will be given in appropriate parts of this guide.
 - Most sections of this guide contain a correctness test step which can be executed to see wether or not the isntallation was successful. When in doubt run the test. 
 - While this tutorial attempts to covers much ground as possible if something goes wrong please contact us for assistance this will also help us improve our software and this guide too!
@@ -45,7 +45,7 @@ If you have chosen to use Anaconda this step is already done.
 ##### Vanilla Python distribution   
 
 - Follow instructions on [python.org](https://python.org). During the installation process select to include pip and setuptools as those will be necessary. 
-- Add Python27/Scripts (by default under C:\Python27\Scripts) folder to your PATH. This folder contains pip which will install CABS as well as it is the folder which will contain the CABS-flex program once its installed.
+- Add Python27/Scripts (by default under C:\Python27\Scripts) folder to your PATH. This folder contains pip which will install Aggrescan3D as well as it is the folder which will contain the Aggrescan3D program once its installed.
 
 Follow the steps described in GFortran section. The folder should be located at ```C:\Python27\Scripts``` by default so either follow the steps in the Control Panel or type:
 
@@ -53,7 +53,7 @@ Follow the steps described in GFortran section. The folder should be located at 
 set PATH=%PATH%;C:\Python27\Scripts
 ``` 
 
-- Note that you have to re-type that in each command prompt in which you want to use *pip* or *CABS-flex*.  
+- Note that you have to re-type that in each command prompt in which you want to use *pip* or *Aggrescan3D*.  
 
 ##### pip not installed with Python
 
@@ -79,7 +79,7 @@ And then type:
 
 ```python --version```
 
-Minimum recommended python version for CABSflex is 2.7.12 but as low as 2.7.6 should work. We recommend that you download the latest version from
+Minimum recommended python version for Aggrescan3D is 2.7.12 but as low as 2.7.6 should work. We recommend that you download the latest version from
 [python.org](https://python.org).
 
 #### 2. FoldX (optional)
@@ -106,7 +106,7 @@ In the regular command prompt type:
 ##### Correctness test 
 Run a simulation of lcbio's favorite 2gb1 with:
 
-```aggrescan3d -i 2gb1 -w test_run -v 4```
+```aggrescan -i 2gb1 -w test_run -v 4```
 
 - If the result is `'aggrescan3d' is not recognized as an internal or external command, operable program or batch file.` it means that your Python's Scripts folder is not on the PATH variable.
 - If you see a ```Simulation completed successfully``` message, congratulations you have completed your first *aggrescan3d* simulation. 
@@ -199,7 +199,7 @@ Simply type:
 ##### Correctness test 
 Run a simulation of lcbio's favorite 2gb1 with:
 
-```aggrescan3d -i 2gb1 -w test_run -v 4```
+```aggrescan -i 2gb1 -w test_run -v 4```
 
 - If the result is `'aggrescan3d' is not recognized as an internal or external command, operable program or batch file.` it means that your Python's Scripts folder is not on the PATH variable.
 - If you see a ```Simulation completed successfully``` message, congratulations you have completed your first *aggrescan3d* simulation. 
@@ -276,7 +276,7 @@ Simply type:
 ##### Correctness test 
 Run a simulation of lcbio's favorite 2gb1 with:
 
-```aggrescan3d -i 2gb1 -w test_run -v 4```
+```aggrescan -i 2gb1 -w test_run -v 4```
 
 - If the result is `'aggrescan3d' is not recognized as an internal or external command, operable program or batch file.` it means that your Python's Scripts folder is not on the PATH variable.
 - If you see a ```Simulation completed successfully``` message, congratulations you have completed your first *aggrescan3d* simulation. 
