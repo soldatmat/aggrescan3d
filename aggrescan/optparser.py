@@ -1,3 +1,5 @@
+# -*- coding: utf-8 -*-
+
 """Module that handles argument parsing and stores default program options"""
 import argparse
 from os import getcwd

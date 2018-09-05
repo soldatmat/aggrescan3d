@@ -1,3 +1,5 @@
+# -*- coding: utf-8 -*-
+
 """Module to handle pdb files."""
 
 import os

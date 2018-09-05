@@ -1,3 +1,5 @@
+# -*- coding: utf-8 -*-
+
 from bokeh.plotting import figure, output_file, ColumnDataSource, save
 from bokeh.models import HoverTool, FactorRange
 from bokeh.models.glyphs import Line

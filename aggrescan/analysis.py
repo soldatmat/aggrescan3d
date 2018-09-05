@@ -1,3 +1,5 @@
+# -*- coding: utf-8 -*-
+
 import os
 from os.path import join, abspath
 from subprocess import PIPE, Popen
@@ -9,6 +11,8 @@ import platform
 _name = "Analysis"
 if platform.system() == "Windows":
     _bin_name = "freesasa.exe"
+elif platform.system() == "Darwin":
+    _bin_name = "freesasa_Darwin"
 else:
     _bin_name = "freesasa"
 
