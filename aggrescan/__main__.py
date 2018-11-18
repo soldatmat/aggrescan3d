@@ -34,13 +34,13 @@ def run_program():
         options = opt.parse(options=sys.argv[1:])
         logger.setup(log_level=options['verbose'], remote=options['remote'], work_dir=options["work_dir"])
         a = Job(config=options)
-        a.runJob()
+        a.run_job()
         _cleanup(a)
         logger.info(module_name="Main", msg="Simulation completed successfully.")
 
     except KeyboardInterrupt:
         _cleanup(a)
-        logger.info(module_name=_name,msg="Interrupted by user")
+        logger.info(module_name=_name, msg="Interrupted by user")
 
     except logger.AggrescanError as custom_error:
         _cleanup(a)

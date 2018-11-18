@@ -63,8 +63,15 @@ def parse(options):
 
     if new_mut:
         mut.extend(new_mut)
+
+    # Catch some of the unwanted option combinations here.
     if new_mut and auto_mutation:
         raise logger.InputError("Both manual and automated mutations selected. Please select just one of those as they are exclusive.")
+    if auto_mutation and read.dynamic:
+        raise logger.InputError("Automated mutations are not (yet?) supported with dynamic mode.")
+    if auto_mutation and not read.foldx:
+        raise logger.InputError("Automated mutations require FoldX to work. Please specify a path with -f.")
+
     options = {
         'protein': read.protein,
         'dynamic': read.dynamic,
@@ -310,10 +317,10 @@ def get_parser_object():
                         nargs='?',
                         type=str,
                         help="Automatically mutate most aggregation prone residues The option should be formatted as follows: "
-                             "number_of mutations number_of_used_threads [list of residues that are not to be mutated]"
+                             "number_of mutations number_of_used_processes [list of residues that are not to be mutated]"
                              " The list is optional and if no arguments are specified two resides using two threads will be attempted"
                               "The list should follow the naming convention of <Residue number><Chain ID>" 
-                              "For example: '2 2 1A' to mutate 2 residues using to threads and exclude the first residue of A chain"
+                              "For example: '2 2 1A' to mutate 2 residues using 2 processes at once and exclude the first residue of A chain"
                               " from the mutation candidates. Which will result in 16 mutants (4^2)")
 
     return parser
