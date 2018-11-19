@@ -337,6 +337,8 @@ def _parse_auto_mut(argument):
     else:
         argument = argument.strip()
         parsed_argument = argument.split()
+        if parsed_argument[0] == ":" or parsed_argument[0] == "=":  # This can happen in a config file
+            parsed_argument.pop(0)
         if len(parsed_argument) == 1:
             parsed_argument += "2"  # To add to the default
         try:

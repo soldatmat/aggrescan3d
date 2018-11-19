@@ -45,7 +45,7 @@ def _mutation_list(work_dir, excluded_list, n_mutations):
     mutation_list = []
     counter = 0
     for residue, value in scores.items():
-        if value > _score_threshold and residue[1:] not in excluded_list:
+        if value > _score_threshold and residue[1:] not in excluded_list and residue[0] not in _target_mutations:
             mutation_list.extend(["%s%s%s" % (residue[0], i, residue[1:]) for i in _target_mutations])
             logger.info(module_name=_name, msg="Residue number %s from chain %s and a score of %.3f (%s) selected "
                                                "for automated muatation" % (residue[1:-1], residue[-1], value,

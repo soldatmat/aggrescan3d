@@ -106,7 +106,7 @@ class Job:
             self.create_movie()
         self.post_processing(work_dir=self.tmp_dir, final=True, model_name="folded")
         self.cleanup()
-        if self.auto_mutation: # TODO za post_processingiem?
+        if self.auto_mutation:
             self.check_auto_mut(pdb_obj=pdbObj)     # This will also modify the auto_mutation excluded part slightly
             run_auto_mutation(work_dir=self.work_dir, options=self.auto_mutation, foldx_loc=self.foldx)
 
@@ -171,7 +171,7 @@ class Job:
                     logger.warning(module_name="Auto_mut", msg="Couldn't find the residue number %s in chain %s to exclude from "
                                                                "auto mutation" % (oi, ch))
             if counted == 0:
-                raise logger.AggrescanError("Residues to exclude from automated mutations provided but none "
+                raise logger.critical(msg="Residues to exclude from automated mutations provided but none "
                                             "could be found in the pdb file.",
                                             module_name="Auto_mut")
             # Parse it into "mutation syntax" for easier comparisons later on

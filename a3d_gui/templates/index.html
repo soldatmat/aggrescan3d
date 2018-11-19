@@ -189,6 +189,7 @@
         {{render_radio_field(form.dynamic, help='If <strong>Yes</strong>, A3D will take into account the flexibility of an input structure. If <strong>No</strong>, A3D will perform analysis on a static input structure.')}}
         {{render_radio_field(form.mutation, help='Mutate your input protein, mutation options will be provided in the next step.')}}
         {{render_radio_field(form.distance, help='Select the radius (R) of the sphere used in the analysis')}}
+        {{render_radio_field(form.auto_mutation, help='Automatically select mutation targets and mutate them into several amino acids..')}}
         {{form.jid}}
         {{form.csrf_token()}}
 

@@ -3,6 +3,7 @@
 import os
 import json
 import re
+import sqlite3
 import numpy as np
 from os.path import join
 from glob import glob
@@ -24,8 +25,12 @@ def generate_config(jid):
     # There should be exactly one entry in that table. The location needs to be validated on submit
     foldx_loc = query_db("SELECT foldx_path FROM system_data WHERE id=1", one=True)[0]
     file_header = "# Generated for job: %s" % jid
-    project_settings = query_db("SELECT dynamic, mutate, mutation, chains, \
-                 foldx, distance FROM project_details WHERE jid=?", [jid], one=True)
+    try:
+        project_settings = query_db("SELECT dynamic, mutate, mutation, chains, \
+                   foldx, distance, auto_mutation FROM project_details WHERE jid=?", [jid], one=True)
+    except sqlite3.OperationalError:  # Backwards compatibility when the auto_mutation column didn't exist
+        query_db("ALTER TABLE project_details ADD COLUMN auto_mutation TEXT", insert=True)
+
     project_name = query_db("SELECT project_name FROM user_queue WHERE jid=?", [jid], one=True)
     with open(join(app.config['USERJOB_DIRECTORY'], jid, "config.ini"), 'w') as f:
         _write(f, file_header)
@@ -42,6 +47,8 @@ def generate_config(jid):
             _write(f, "foldx = %s" % foldx_loc)
         if project_settings["dynamic"]:
             _write(f, "dynamic")
+        if project_settings["auto_mutation"]:
+            _write(f, "auto_mutation = %s" % project_settings["auto_mutation"])
         if project_settings["mutation"]:
             for entry in project_settings["mutation"].split():
                 _write(f, "m = %s" % entry)

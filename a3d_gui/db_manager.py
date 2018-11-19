@@ -28,11 +28,12 @@ def create_new_database(new_database):
                      started DATETIME DEFAULT CURRENT_TIMESTAMP, pid INTEGER)''')
         c.execute('''CREATE TABLE project_details (jid TEXT, chains TEXT,
                      chain_sequence TEXT, chain_numbering TEXT, dynamic INTEGER, mutate INTEGER, 
-                     distance INTEGER, mutation TEXT, foldx INTEGER, mutt_energy_diff REAL)''')
+                     distance INTEGER, mutation TEXT, foldx INTEGER, mutt_energy_diff REAL,
+                     auto_mutation TEXT)''')
         c.execute('''CREATE TABLE pictures (jid TEXT, filename TEXT, type TEXT, model TEXT)''')
         c.execute('''CREATE TABLE system_data (id INTEGER PRIMARY KEY, foldx_path TEXT)''')
         foldx_loc = raw_input("Please provide a location for your FoldX installation if you have one "
-                              "(Or just press Enter this can be done later on)\n")
+                              "(or just press Enter this can be done later on)\n")
         conn.commit()
         # If the db didn't exist maybe the user wants to input the foldx location?
         try:
