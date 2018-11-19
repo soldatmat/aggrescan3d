@@ -40,12 +40,14 @@ class FoldxWrap:
             raise logger.FoldXError("FoldX run in a non-existing directory %s" % working_dir)
         if not isfile(join(working_dir, "input.pdb")):
             raise logger.FoldXError("input.pdb file not present if FoldX working directory %s" % working_dir)
-        try:
-            os.symlink(join(self.bin_dir, "rotabase.txt"), join(working_dir, "rotabase.txt"))
-            os.symlink(join(self.script_dir, "repairPDB.txt"), join(working_dir, "repairPDB.txt"))
-        except (OSError, AttributeError):   # Windows will not necessarily allow symlink creation
-            shutil.copyfile(join(self.bin_dir, "rotabase.txt"), join(working_dir, "rotabase.txt"))
-            shutil.copyfile(join(self.script_dir, "repairPDB.txt"), join(working_dir, "repairPDB.txt"))
+        if not isfile(join(working_dir, "rotabase.txt")):
+            # In case of multiple minimizations te code below could raise a same file error
+            try:
+                os.symlink(join(self.bin_dir, "rotabase.txt"), join(working_dir, "rotabase.txt"))
+                os.symlink(join(self.script_dir, "repairPDB.txt"), join(working_dir, "repairPDB.txt"))
+            except (OSError, AttributeError):   # Windows will not necessarily allow symlink creation
+                shutil.copyfile(join(self.bin_dir, "rotabase.txt"), join(working_dir, "rotabase.txt"))
+                shutil.copyfile(join(self.script_dir, "repairPDB.txt"), join(working_dir, "repairPDB.txt"))
         fold_cmd = [join(self.bin_dir, _bin_name), "-f", "repairPDB.txt"]
         self._run_foldx(cmd=fold_cmd, msg="Starting FoldX energy minimalization", outfile="finalRepair.out")
         if cleanup:

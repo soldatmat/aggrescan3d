@@ -23,6 +23,8 @@ _name = "runJob"
 
 '''
 Note to future self:
+The Job atributes are kinda global variables here they  
+
 Pdb files fate during simulation is as follows:
 original_input.pdb is kept during all the simulation and then renamed as input.pdb 
 input.pdb is the foldx result at each simulation stage, and is the "current" file
@@ -100,13 +102,13 @@ class Job:
             run_cabs(config=self.config)
             shutil.move(join(self.work_dir, "folded.pdb"), join(self.tmp_dir, "folded.pdb"))
         analyze(config=self.config, target="folded.pdb", working_dir=self.tmp_dir, agg_work_dir=self.work_dir)
-        if self.auto_mutation:
-            self.check_auto_mut(pdb_obj=pdbObj)     # This will also modify the auto_mutation excluded part slightly
-            run_auto_mutation(work_dir=self.work_dir, options=self.auto_mutation, foldx_loc=self.foldx)
         if self.movie:
             self.create_movie()
         self.post_processing(work_dir=self.tmp_dir, final=True, model_name="folded")
         self.cleanup()
+        if self.auto_mutation: # TODO za post_processingiem?
+            self.check_auto_mut(pdb_obj=pdbObj)     # This will also modify the auto_mutation excluded part slightly
+            run_auto_mutation(work_dir=self.work_dir, options=self.auto_mutation, foldx_loc=self.foldx)
 
     def post_processing(self, work_dir="", final=True, model_name="folded"):    # TODO remove this function?
         prepare_output(work_dir=work_dir, final=final, model_name=model_name)
