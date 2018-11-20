@@ -6,7 +6,7 @@ from flask import render_template, g, request, Response, send_from_directory, ab
 import os
 from utils import query_db
 from db_manager import get_filepath
-from server_plot import create_plot
+from server_plot import create_plot, create_mut_plot
 
 
 @app.teardown_appcontext
@@ -141,6 +141,13 @@ def get_plot(jobid):
     return jsonify(results)
 
 
+@app.route('/get_mut_plot/<jobid>', methods=['POST'])
+def get_mut_plot(jobid):
+    data_dir = query_db("SELECT working_dir FROM user_queue WHERE \
+            jid=?", [jobid], one=True)[0]
+    script, div = create_mut_plot(data_dir)
+    results = {'script': script, 'div': div}
+    return jsonify(results)
 
 
 @app.route('/favicon.ico')

@@ -33,6 +33,9 @@
     {% if info['dynamic'] %}
         <li id="dynamic-tab"><a href="#dynamic" role="tab" data-toggle="tab" ><i class="fa fa-flask"></i> Dynamic mode details </a></li>
     {% endif %}
+    {% if info['auto_mutation'] %}
+        <li id="auto-tab"><a href="#auto" role="tab" data-toggle="tab" ><i class="fa fa-flask"></i> Automated mutations </a></li>
+    {% endif %}
     <li id="gallery-tab"><a href="#gallery" id='test-tab' role="tab" data-toggle="tab" onclick="getGallery()"><i class="fa fa-picture-o"></i> Gallery </a></li>
 
   {% endif %}
@@ -454,6 +457,80 @@
       </div>
   </div> <!-- dynamic end -->
 {% endif %} <!-- dynamic if -->
+
+        {% if info['auto_mutation'] %}
+  <div class="tab-pane fade" id="auto">
+      <div class="container">
+          <div class="row">
+              <div class="col-md-12">
+                  <div class="panel panel-primary" id="auto_conf">
+                    <div class="panel-heading">
+			            <p><strong><h4>Automated mutations analysis </h4></strong></p>
+	   	            </div>
+                    <div class="panel-body">
+
+                        <p class="text-justify"> Bla bla bla bla bla coś tu się kiedyś napisze może. <br>
+                        ale to by nic nie dało i tak on miał to by nic nie dało nawet jakbym wygrał nie dałoby nic. nie to jest
+                            mała różnica to by nic nie dało bo on był drugi w kulach nawet
+                            jakbym był pierwszy nie dałoby nic bo ja bym musiał być pierwszy on musiałby być czwarty a to by nic nie dało.
+                            I tak by nic nie dało i tak. yyyy nie ale to by nic nie dało i tak.
+                            nie nie dałoby bo on był drugi w kulach ja bym był pierwszy nawet, to i tak by wygrał. nic by nie dało</a>).
+                        </p>
+                    </div>
+                </div>
+              </div>
+          </div>
+          <div class="row">
+              {% if 'ok' == 'ok' %}
+              <div class="col-md-5">
+                  <table class="table-condensed table">
+                    <tr>
+                        <td><h5><strong>Mutant</strong></h5></td>
+                        <td><h5><strong>Energetic effect</strong></h5></td>
+                        <td><h5><strong>Score comparison</strong></h5></td>
+                        <td></td>
+                    </tr>
+                    {% for mutation, data in info['autom_data'].iteritems() %}
+                        <tr name="row_{{mutation}}" class="not_current">
+                            <td>{{mutation}}</td>
+                            <td>{{data[0]}}</td>
+                            <td>{{data[2]}}</td>
+                            <td><a class="btn btn-success" id="{{mutation}}" onclick="load_mutant_3dmol(this)" data-filename="{{url_for('ustatic_folder', folder=mutation, filename='output.pdb', jobid=jid)}}"><i class="fa fa-eye"></i> View in 3Dmol</a>
+</td>
+                        </tr>
+                    {% endfor %}
+                  </table>
+                  &nbsp;
+              </div>
+              <div class="col-md-7">
+                  <div class="row">
+                    <div id="mutant_model_viewer"></div>
+                  </div>
+                  <div class="row">
+                      <table class="snapshot_panel">
+                          <tr>
+                        <form id="data_3" class="submit_snapshot" method="post" enctype="multipart/form-data">
+                            <td><input name="text" type="text" id="text_3" maxlength="30" size="15" style="font-size:14pt" placeholder="Custom snapshot name" value="{{'%s' % (info['project_name'][:6])}}"/></td>
+                            <td><button class="btn btn-info" id="download_pic_2"  value="Submit Button"><i class="fa fa-eye"></i>Take snapshot</button></td>
+                        </form>
+                        <td><button class="btn btn-info" id="show_labels_3" onclick="showLabels(3)"><i class="fa fa-eye"></i>Show labels</button></td>
+                          </tr>
+                      </table>
+                  </div>
+                  <div class="row" id="snapshot_info_3">
+                  </div>
+              </div>
+          </div>
+          <div class="row">
+              <div id="mut_bokeh"></div>
+          </div>
+
+              {% else %}
+              {% endif %}
+          </div>
+  </div> <!-- auto mutation end -->
+{% endif %} <!-- auto mutation if -->
+
          <div class="tab-pane fade" id="gallery">
              <div id="no_pics"></div>
              <div class="container" id="actual_gallery">
@@ -549,6 +626,7 @@ function replaceResidue(v) {
 
 viewer = [];
 viewer_2 = [];
+viewer_3 = [];
 intervals = [];
 rotating = 0;
 current_model ='';
@@ -627,6 +705,27 @@ function getBokeh(model) {
             success: function(response) {
                 $('#bokeh').append(response['script']);
                 $('#bokeh').append(response['div']);
+            },
+            error: function (error) {
+                console.log(error);
+            }
+        });
+
+}
+
+function getMutBokeh() {
+    // There might be a slight memory leak on this, not sure
+    $('#mut_bokeh').empty();
+        $.ajax({
+            url: '{{url_for("get_mut_plot", jobid=jid)}}',
+            type: 'POST',
+            async: true,
+            contentType: "application/json;charset=UTF-8",
+            cache: false,
+            processData: false,
+            success: function(response) {
+                $('#mut_bokeh').append(response['script']);
+                $('#mut_bokeh').append(response['div']);
             },
             error: function (error) {
                 console.log(error);
@@ -875,6 +974,12 @@ function rerun_job() {
     var id = "{{info['avg_scores'].keys()[0].split('.')[0]}}";
     $('#'+id).trigger('click');
 }
+ function click_best_mutant(){
+    var id = "{{info['autom_data'].keys()[0]}}";
+    $('#'+id).trigger('click');
+        getMutBokeh();
+
+}
     {% endif %}
 
 function load_cabs_3dmol(o) {
@@ -944,6 +1049,73 @@ function load_cabs_3dmol(o) {
 
 }
 
+function load_mutant_3dmol(o) {
+    var file = o.dataset.filename;
+    current_model = o.id;
+    var colorByScore = function(atom) {
+        if (atom.b > 0) {
+            if (atom.b < 0.5) {
+                return "#FF9999";
+            }
+            else if (atom.b < 1) {
+                return "#FF6666";
+            }
+            else if (atom.b < 1.5) {
+                return "#FF3333";
+            }
+            else {
+                return "#FF0000";
+            }
+        }
+
+        else if (atom.b < -0.5) {
+            if (atom.b > -1) {
+                return "#CCCCFF";
+            }
+            else if (atom.b > -1.5) {
+                 return "#9999FF";
+            }
+            else if (atom.b > -2) {
+                return "#6666FF";
+            }
+            else if (atom.b > -2.5) {
+                return "#3333FF";
+            }
+            else {
+                return "#0000FF";
+            }
+        }
+        else {
+            return "#FFFFFF";
+        }
+                  };
+
+    if (viewer_3.length == 0) {
+        $('#mutant_model_viewer').height(590).width(650);
+        viewer_3 = $3Dmol.createViewer($('#mutant_model_viewer'))
+    }
+    $("tr[name^=row_]").removeClass("current_model");
+    $("tr[name='row_"+o.id+"']").removeClass("not_current");
+    $("tr[name='row_"+o.id+"']").addClass("current_model");
+    $('#show_labels_3').attr('onclick', "showLabels(3)");   // In case it was clicked this should reset the button
+    $('#show_labels_3').html("<i class=\"fa fa-eye\"><\i> Show labels");
+    $.get(file, null, function (data) {
+        viewer_3.clear();
+        viewer_3.addAsOneMolecule(data, "pdb");
+        // adding surface caused memory leaks, needed to manually change sync value for geometryGroups to true (use callSyncHelper)
+        viewer_3.addSurface($3Dmol.SurfaceType.VDW,
+            {
+                opacity: 1.0,
+                voldata: data,
+                colorfunc: colorByScore
+            });
+        viewer_3.zoomTo();
+        viewer_3.render();
+        });
+
+}
+
+
 var pic_counter = 0;    // counter should be added to the name as a way of creating unique names for multiple snapshots
 var old_basename = '';  // to detect if the name in text input has changed if so the function will reset the counter
 $("form.submit_snapshot").submit(function(e) {
@@ -1009,7 +1181,8 @@ function showLabels(arg) {
     };
     var this_viewer;
     if (arg==1) this_viewer = viewer;
-    else this_viewer = viewer_2
+    if (arg==2) this_viewer = viewer_2;
+    if (arg==3) this_viewer = viewer_3;
     var sel = this_viewer.selectedAtoms({predicate : selectAggregationProne, byres : true }) ;
     // The line below works because I manually edieted 3Dmol js file, changing its GLModel addResLabels method
     // from  var atoms = this.selectedAtoms(sel, atoms);  to var atoms = sel;, the former didn't select anything
@@ -1025,7 +1198,8 @@ function showLabels(arg) {
 function removeLabels(arg) {
     var this_viewer;
     if (arg==1) this_viewer = viewer;
-    else this_viewer = viewer_2;
+    if (arg==2) this_viewer = viewer_2;
+    if (arg==3) this_viewer = viewer_3;
     this_viewer .removeAllLabels();
     this_viewer .render();
     $('#show_labels_'+ arg).attr('onclick', "showLabels(" + arg + ")");
@@ -1045,6 +1219,7 @@ $(document).ready( function() {
     },1000);
     {% if info['status'] == 'done' %}
         click_highest_model();
+        click_best_mutant();
         dummy();
     {% endif %}
 $.fn.dataTable.ext.search.push(

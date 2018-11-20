@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
 
-from bokeh.plotting import figure, output_file, ColumnDataSource, save
+from bokeh.plotting import figure, output_file, ColumnDataSource, save, show
 from bokeh.models import HoverTool, FactorRange
 from bokeh.models.glyphs import Line
 from bokeh.resources import INLINE
 from bokeh.util.string import encode_utf8
+import bokeh.palettes
 from bokeh.embed import components
+from os.path import join
 
 aa_dict_F = {'A': 'alanine', 'R': 'arginine', 'N': 'asparagine',
              'D': 'aspartic acid', 'C': 'cysteine', 'E': 'glutamic acid',
@@ -15,6 +17,80 @@ aa_dict_F = {'A': 'alanine', 'R': 'arginine', 'N': 'asparagine',
              'S': 'serine', 'T': 'threonine', 'W': 'tryptophan',
              'Y': 'tyrosine', 'V': 'valine', 'X': 'unknown'}
 
+
+def create_mut_plot(data_dir):
+    # This will read a mutant list that is already available to the calling jscript, dunno if its worth to pass it tho
+    mutants = [""]      # The first is a fake - it will read the base simulation result and name it Base
+    max_mutants, counter = 12, 0  # This is also used somewhere else so maybe should unify it
+
+    with open(join(data_dir, "Mutations_summary.csv"), "r") as f:
+        f.readline()
+        for line in f:
+            mutants.append(line.split(",")[0])
+            counter += 1
+            if counter >= max_mutants:
+                break
+    counter = 0
+    colors = bokeh.palettes.Inferno[11] # This is not enough colors need 13 for 12 mutants, but that seems like much
+    p = []
+    colors.append('#666666')
+    for mutant in mutants:
+        x, y, chain, name, index, status = [], [], [], [], [], []
+        with open(join(data_dir, mutant, "A3D.csv"), 'r') as f:
+            if not mutant:
+                mutant = "Base"
+            f.readline()    # skip the initial line with labels
+            for line in f:
+                a = line.strip().split(',')
+                # a goes as follows: model name, chain, index, one letter code, aggrescan score
+                x.append(("Chain %s" % a[1], a[2]+a[1]))
+                y.append(float(a[-1]))
+                name.append(aa_dict_F[a[-2]])
+                index.append(a[2])
+                chain.append(a[1])
+                status.append('Soluble' if float(a[-1]) <= 0 else 'Aggregation prone')
+        if not p:
+            p = figure(plot_width=1150, plot_height=600, tools=['box_zoom,pan,reset,save'],
+                       title="title",
+                       x_range=FactorRange(*x), toolbar_location="below")
+            p.xaxis.major_tick_line_color = None  # turn off x-axis major ticks
+            p.xaxis.minor_tick_line_color = None  # turn off x-axis minor ticks
+            p.yaxis.minor_tick_line_color = None  # turn off x-axis minor ticks
+            p.xaxis.major_label_text_font_size = '0pt'  # turn off x-axis tick labels, it keeps the chain names though
+            p.xgrid.grid_line_color = None  # turn off the grid
+            p.ygrid.grid_line_color = None
+        mut_names = [mutant for i in range(len(x))]
+        source = ColumnDataSource(data=dict(
+            x=x,
+            y=y,
+            line_y=[0 for i in range(len(x))],
+            name=name,
+            index=index,
+            status=status,
+            chain=chain,
+            mut_name=mut_names
+        ))
+
+        # @ means they will get assigned in order from the data defined above, names means it will only display there
+        hover = HoverTool(tooltips=[
+            ("Chain", "@chain"),
+            ("Residue name", "@name"),
+            ("Residue index", "@index"),
+            ("Prediction", "@status"),
+            ("Mutant", "@mut_name")],
+            mode='vline',
+            names=[mutant])
+
+        the_line = p.line('x', 'y', source=source, name=mutant,color=colors[counter], line_width=2.5, line_alpha=1.0, legend=mutant)  # the main plot
+        if counter not in [0,1]:
+            the_line.visible = False
+        p.add_tools(hover)
+        counter += 1
+    p.legend.location = "top_left"      # Need to work on this not to overlap the plot and still be nicely visible
+    p.legend.click_policy = "hide"
+    script, div = components(p)
+    # show(p)
+    return script, div
 
 def create_plot(csv_address, model):
     x, y, chain, name, index, status = [], [], [], [], [], []

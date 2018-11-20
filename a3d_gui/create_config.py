@@ -78,7 +78,7 @@ def prepare_data(jid):
     :return: dict of option:value pairs
     """
     system_info = query_db("SELECT chain_sequence, distance, mutt_energy_diff, dynamic, \
-            mutation, mutate, chains, foldx FROM  project_details WHERE jid=?", [jid], one=True)
+            mutation, mutate, chains, foldx, auto_mutation FROM  project_details WHERE jid=?", [jid], one=True)
     basic_info = query_db("SELECT started, project_name, status , working_dir FROM  "
                           "user_queue WHERE jid=?", [jid], one=True)
     project_info = OrderedDict()
@@ -120,6 +120,8 @@ def prepare_data(jid):
     project_info['mutation'] = mut
     project_info['mutate'] = system_info['mutate']
     project_info['mutt_energy_diff'] = system_info['mutt_energy_diff']
+    project_info['auto_mutation'] = False
+    project_info['autom_data'] = {'dummy' : 'dummy'}
     if system_info['dynamic'] == 1:
         project_info['dynamic'] = True
         pdb_in_dir = set([os.path.basename(i) for i in glob(join(project_info['working_dir'], "*.pdb"))])
@@ -130,6 +132,9 @@ def prepare_data(jid):
             project_info['model_files'] = 'ok'
     else:
         project_info['dynamic'] = False
+    if system_info['auto_mutation']:
+        project_info['autom_data'] = _parse_auto_mut_info(join(project_info['working_dir'], 'Mutations_summary.csv'))
+        project_info['auto_mutation'] = True
     if project_info['status'] == 'done':
         if project_info['dynamic']:
             with open(os.path.join(project_info['working_dir'], "averages")) as f:
@@ -170,3 +175,25 @@ def _parse_mut(mut_list):
     """Necessary for now as those come as a list of dicts and the db needs a simple string"""
     return ["%s%s%s%s" % (i['oldres'], i['newres'], i['idx'], i['chain']) for i in mut_list]
 
+
+def _parse_auto_mut_info(filename):
+    """
+    Reads the file and returns an ordered dict with the first column as keys, and the next 3 as a list
+    Currently will  return top x results - another parameter to decide on
+    """
+    data = OrderedDict()
+    max_results = 12
+    counter = 0
+    try:
+        with open(filename, 'r') as f:
+            f.readline()    # Skip first line with labels
+            for line in f:
+                counter += 1
+                parsed = line.split(",")
+                data[parsed[0]] = [float(parsed[1]), float(parsed[2]), float(parsed[3])]
+                if counter >= max_results:
+                    break
+    except IOError:     # maybe this will be needed maybe not  TODO check
+        print "AAAAAAAAAAAAAAAAAAAAAA"
+        pass
+    return data
