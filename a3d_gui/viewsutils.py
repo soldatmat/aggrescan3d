@@ -53,7 +53,6 @@ def ustatic_folder(jobid, folder, filename):
     else:
         abort(404)
 
-
 @app.route('/compute_static/<jobid>/<filename>')
 def ustatic(jobid, filename):
     data_dir = query_db("SELECT working_dir FROM user_queue WHERE \
@@ -70,7 +69,7 @@ def save_uri(jobid):
     try:
         picture = request.json['file_content'].split(',')[1]
         filename = request.json['filename']
-        type = request.json['type']
+        pic_type = request.json['type']
         model = request.json['model']
         while os.path.isfile(os.path.join(app.config['PICTURES'], filename)):
             # TODO this will be bad if more dots, fix maybe
@@ -84,7 +83,7 @@ def save_uri(jobid):
                 f.write(picture.decode('base64'))
         query_db("INSERT INTO pictures (jid, filename, type, model) \
                  VALUES(?,?,?,?)",
-                 [jobid, filename, type, model], insert=True)
+                 [jobid, filename, pic_type, model], insert=True)
         return Response("%s : %s" % (url_for("serve_pic", filename=filename), filename),
                         status=200, mimetype='text/csv')
     except Exception as e:

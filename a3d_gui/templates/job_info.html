@@ -485,9 +485,21 @@
               <div class="col-md-5">
                   <table class="table-condensed table">
                     <tr>
-                        <td><h5><strong>Mutant</strong></h5></td>
-                        <td><h5><strong>Energetic effect</strong></h5></td>
-                        <td><h5><strong>Score comparison</strong></h5></td>
+
+                        <td>
+                            <h5><strong>Mutant</strong></h5>
+                            <span data-toggle="tooltip" rel='tooltip' data-placement="right" title="Mutaion code: new residue, old residue, residue ID, chain ID"><i class="fa fa-info-circle"></i></span>
+                        </td>
+                        <td>
+                            <h5><strong>Energetic effect</strong></h5>
+                            <span data-toggle="tooltip" rel='tooltip' data-placement="right" title="Energy difference between the original residue and mutant (kcal/mol)"><i class="fa fa-info-circle"></i></i></span>
+                            </td>
+                        <td>
+                            <h5><strong>Score comparison</strong></h5>
+                            <span data-toggle="tooltip" rel='tooltip' data-placement="right" title="Difference in average A3D score. Positive number means that the mutant is less aggregation prone."><i class="fa fa-info-circle"></i></span>
+                        </td>
+                        <td></td>
+                        <td></td>
                         <td></td>
                     </tr>
                     {% for mutation, data in info['autom_data'].iteritems() %}
@@ -495,8 +507,10 @@
                             <td>{{mutation}}</td>
                             <td>{{data[0]}}</td>
                             <td>{{data[2]}}</td>
-                            <td><a class="btn btn-success" id="{{mutation}}" onclick="load_mutant_3dmol(this)" data-filename="{{url_for('ustatic_folder', folder=mutation, filename='output.pdb', jobid=jid)}}"><i class="fa fa-eye"></i> View in 3Dmol</a>
-</td>
+                            <td><a class="btn btn-success btn-see-mutant" id="{{mutation}}" onclick="load_mutant_3dmol(this)" data-filename="{{url_for('ustatic_folder', folder=mutation, filename='output.pdb', jobid=jid)}}"><i class="fa fa-eye"></i>View</a></td>
+                            <td><a class="btn btn-primary btn-download-mutant" id="{{mutation}}_pdb" href="{{url_for('ustatic_folder', folder=mutation, filename='A3D.csv', jobid=jid)}}"><i class="fa fa-download"></i>CSV</a></td>
+                            <td><a class="btn btn-primary btn-download-mutant" id="{{mutation}}_csv" href="{{url_for('ustatic_folder', folder=mutation, filename='output.pdb', jobid=jid)}}"><i class="fa fa-download"></i>PDB</a></td>
+
                         </tr>
                     {% endfor %}
                   </table>
@@ -630,6 +644,7 @@ viewer_3 = [];
 intervals = [];
 rotating = 0;
 current_model ='';
+mutant ='';
 function loadVideo(o) {
     $('#3Dmol-viewer').empty();
     $('#3Dmol-viewer').html($('<video width="740px" height="640px" controls="controls" autoplay="autoplay" loop="loop" preload="auto">' +
@@ -1051,7 +1066,7 @@ function load_cabs_3dmol(o) {
 
 function load_mutant_3dmol(o) {
     var file = o.dataset.filename;
-    current_model = o.id;
+    mutant = o.id;
     var colorByScore = function(atom) {
         if (atom.b > 0) {
             if (atom.b < 0.5) {
@@ -1128,10 +1143,15 @@ $("form.submit_snapshot").submit(function(e) {
         var model = "Final model";
         var type = 'Static';
     }
-    else {
+    if (viewer_number=='2') {
         this_viewer = viewer_2;
         var model = current_model;
         var type = 'Dynamic';
+    }
+    if (viewer_number=='3') {
+        this_viewer = viewer_3;
+        var model = mutant;
+        var type = 'Automated mutation';
     }
     pic_counter++;
     var name = $( '#text_'+viewer_number ).val() || "snapshot";

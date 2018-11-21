@@ -256,3 +256,16 @@ nav.navbar {
 .tabtxt {
     text-align: justify;
 }
+
+.btn-see-mutant {
+    font-size: 9px;
+    cursor: pointer;
+    padding: 5px;
+}
+.btn-download-mutant {
+    font-size: 9px;
+    cursor: pointer;
+    padding: 5px;
+    background-color: #0446B0;
+    border-color: #0446B0;
+}

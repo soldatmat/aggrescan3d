@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from bokeh.plotting import figure, output_file, ColumnDataSource, save, show
-from bokeh.models import HoverTool, FactorRange
+from bokeh.models import HoverTool, FactorRange, Legend
 from bokeh.models.glyphs import Line
 from bokeh.resources import INLINE
 from bokeh.util.string import encode_utf8
@@ -22,6 +22,7 @@ def create_mut_plot(data_dir):
     # This will read a mutant list that is already available to the calling jscript, dunno if its worth to pass it tho
     mutants = [""]      # The first is a fake - it will read the base simulation result and name it Base
     max_mutants, counter = 12, 0  # This is also used somewhere else so maybe should unify it
+    p = []  # To create the figure object in a loop
 
     with open(join(data_dir, "Mutations_summary.csv"), "r") as f:
         f.readline()
@@ -31,9 +32,11 @@ def create_mut_plot(data_dir):
             if counter >= max_mutants:
                 break
     counter = 0
-    colors = bokeh.palettes.Inferno[11] # This is not enough colors need 13 for 12 mutants, but that seems like much
-    p = []
-    colors.append('#666666')
+    colors = bokeh.palettes.Category10[10]  # This is not enough colors need 13 for 12 mutants and its only 10
+    colors.append('#1E1717')    # almost black
+    colors.append('#f3ff00')    # strong, flashy yellow
+    colors.append('#ce6778')    # kinda pinkish I guess
+    legend_items = []
     for mutant in mutants:
         x, y, chain, name, index, status = [], [], [], [], [], []
         with open(join(data_dir, mutant, "A3D.csv"), 'r') as f:
@@ -51,7 +54,8 @@ def create_mut_plot(data_dir):
                 status.append('Soluble' if float(a[-1]) <= 0 else 'Aggregation prone')
         if not p:
             p = figure(plot_width=1150, plot_height=600, tools=['box_zoom,pan,reset,save'],
-                       title="title",
+                       title="Score breakdown for mutants. "
+                             "Click on the legend to hide/show the line. Mouse over a point to see details.",
                        x_range=FactorRange(*x), toolbar_location="below")
             p.xaxis.major_tick_line_color = None  # turn off x-axis major ticks
             p.xaxis.minor_tick_line_color = None  # turn off x-axis minor ticks
@@ -81,16 +85,18 @@ def create_mut_plot(data_dir):
             mode='vline',
             names=[mutant])
 
-        the_line = p.line('x', 'y', source=source, name=mutant,color=colors[counter], line_width=2.5, line_alpha=1.0, legend=mutant)  # the main plot
-        if counter not in [0,1]:
+        the_line = p.line('x', 'y', source=source, name=mutant,color=colors[counter], line_width=2.5,
+                          line_alpha=1.0)  # the main plot
+        legend_items.append((mutant, [the_line]))
+        if counter not in [0, 1]:
             the_line.visible = False
         p.add_tools(hover)
         counter += 1
-    p.legend.location = "top_left"      # Need to work on this not to overlap the plot and still be nicely visible
-    p.legend.click_policy = "hide"
+    legend = Legend(items=legend_items, click_policy="hide")
+    p.add_layout(legend, "left")
     script, div = components(p)
-    # show(p)
     return script, div
+
 
 def create_plot(csv_address, model):
     x, y, chain, name, index, status = [], [], [], [], [], []
