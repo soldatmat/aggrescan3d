@@ -216,7 +216,10 @@ def up_mutation():
 def up_automutation():
     if request.method == 'POST':
         jid = request.form.get('jid', '')
-        automut = "2 2 " + " ".join(request.form.getlist('toreplace[]'))    # TODO maybe allow for actual customization for the server version
+        n_cores = request.form.get('n_cores', '')
+        n_mutated = request.form.get('n_mutated', '')
+
+        automut = "%s %s " % (n_cores, n_mutated) + " ".join(request.form.getlist('toreplace[]'))
         details = query_db("SELECT project_name, working_dir FROM user_queue WHERE \
                 jid=?", [jid], one=True)
         proname = details['project_name'] + " (automated mutations)"

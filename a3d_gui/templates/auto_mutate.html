@@ -40,11 +40,36 @@
                         <tr><td></td><td></td><td></td><td></td></tr>
                         </tbody>
                     </table>
+                        <h3>Additional options</h3>
+
                     <form id="form" method="POST" action="{{url_for('up_automutation')}}">
                         <input type="hidden" name="jid" value="{{jid}}">
+                     <table id="formTable" class="table table-hover table-condensed">
+                        <tbody>
+                            <tr>
+                                <td>Maximum number of mutated residues
+                                <span data-toggle="tooltip" rel='tooltip' data-placement="right" title="Residues for mutation will be selected based on their scores, the actual number might differ from the one selected here."><i class="fa fa-info-circle"></i></span>
+                                </td>
+                                <td><input type="number" name="n_mutated" value="2" min="1" max="10000" placeholder="Number of mutated residues" ></td>
+                            </tr>
+
+
+                            <tr>
+                                <td>
+                                Maximum number of cores used
+                                <span data-toggle="tooltip" rel='tooltip' data-placement="right" title="Number of mutants calculated simultaneously, it is recommended to select a number lower than the number of threads your CPU can run"><i class="fa fa-info-circle"></i></span>
+
+                                </td>
+                                <td>
+                                <input type="number" name="n_cores" value="2" min="1" max="100" placeholder="Number of cores used in simulation" >
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
                     </form>
                         <button onClick="validateForm()" class="btn btn-primary" ><i class="fa fa-floppy-o"></i> Save changes and submit</button>
                         <a href="#" class="btn btn-danger" onClick="location.reload();"><i class="fa fa-rotate-left"></i> Undo</a>
+
         </div>
     </div>
 

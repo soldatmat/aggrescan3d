@@ -37,6 +37,7 @@ def run_auto_mutation(work_dir, options, foldx_loc):
     to_clean = _analyze_results(work_dir=work_dir, output_file="Mutations_summary.csv", mutation_list=mutations,
                                 base_avg_score=avg_score)
     # to_clean stays for now but it likely won't be needed as all the scores will be kept (maybe)
+    # TODO Move results from folders to the main folder with appropriate names?
 
 
 def _mutation_list(work_dir, excluded_list, n_mutations):

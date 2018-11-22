@@ -194,6 +194,5 @@ def _parse_auto_mut_info(filename):
                 if counter >= max_results:
                     break
     except IOError:     # maybe this will be needed maybe not  TODO check
-        print "AAAAAAAAAAAAAAAAAAAAAA"
         pass
     return data
