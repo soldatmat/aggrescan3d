@@ -30,6 +30,8 @@ def generate_config(jid):
                    foldx, distance, auto_mutation FROM project_details WHERE jid=?", [jid], one=True)
     except sqlite3.OperationalError:  # Backwards compatibility when the auto_mutation column didn't exist
         query_db("ALTER TABLE project_details ADD COLUMN auto_mutation TEXT", insert=True)
+        project_settings = query_db("SELECT dynamic, mutate, mutation, chains, \
+                           foldx, distance, auto_mutation FROM project_details WHERE jid=?", [jid], one=True)
 
     project_name = query_db("SELECT project_name FROM user_queue WHERE jid=?", [jid], one=True)
     with open(join(app.config['USERJOB_DIRECTORY'], jid, "config.ini"), 'w') as f:
@@ -64,6 +66,7 @@ def reverse_config(filepath):
         'distance': options.distance,
         'chain': options.chain,
         "foldx": options.foldx,
+        'auto_mutation': options.auto_mutation,
     }
     print final_options, mutations
     return final_options, mutations
@@ -121,7 +124,7 @@ def prepare_data(jid):
     project_info['mutate'] = system_info['mutate']
     project_info['mutt_energy_diff'] = system_info['mutt_energy_diff']
     project_info['auto_mutation'] = False
-    project_info['autom_data'] = {'dummy' : 'dummy'}
+    project_info['autom_data'] = {'dummy': 'dummy'}
     if system_info['dynamic'] == 1:
         project_info['dynamic'] = True
         pdb_in_dir = set([os.path.basename(i) for i in glob(join(project_info['working_dir'], "*.pdb"))])
@@ -132,10 +135,11 @@ def prepare_data(jid):
             project_info['model_files'] = 'ok'
     else:
         project_info['dynamic'] = False
-    if system_info['auto_mutation']:
-        project_info['autom_data'] = _parse_auto_mut_info(join(project_info['working_dir'], 'Mutations_summary.csv'))
-        project_info['auto_mutation'] = True
     if project_info['status'] == 'done':
+        if system_info['auto_mutation']:
+            project_info['autom_data'] = _parse_auto_mut_info(
+                join(project_info['working_dir'], 'Mutations_summary.csv'))
+            project_info['auto_mutation'] = True
         if project_info['dynamic']:
             with open(os.path.join(project_info['working_dir'], "averages")) as f:
                 loaded_data = json.load(f)
@@ -193,6 +197,8 @@ def _parse_auto_mut_info(filename):
                 data[parsed[0]] = [float(parsed[1]), float(parsed[2]), float(parsed[3])]
                 if counter >= max_results:
                     break
-    except IOError:     # maybe this will be needed maybe not  TODO check
-        pass
+    except IOError:
+        return {'Data missing': False}  # The template will recognize this as a sign not to load the tab
+    if not data:    # File is empty, the likely case is that there were no suitable mutations found
+        data = {'No mutants': False}
     return data

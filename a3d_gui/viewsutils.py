@@ -140,14 +140,18 @@ def get_plot(jobid):
     return jsonify(results)
 
 
+
 @app.route('/get_mut_plot/<jobid>', methods=['POST'])
 def get_mut_plot(jobid):
     data_dir = query_db("SELECT working_dir FROM user_queue WHERE \
             jid=?", [jobid], one=True)[0]
-    script, div = create_mut_plot(data_dir)
-    results = {'script': script, 'div': div}
-    return jsonify(results)
-
+    try:
+        script, div = create_mut_plot(data_dir)
+        results = {'script': script, 'div': div}
+        return jsonify(results)
+    except IOError:     # The plot is requested from a project that misses files
+        return Response("No plots were generated as the Mutations.csv file is missing",
+                        status=400, mimetype="text/plain")
 
 @app.route('/favicon.ico')
 def favicon():

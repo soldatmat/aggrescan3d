@@ -24,6 +24,7 @@ Should you chose to modify basic settings or job handling and db managing functi
 
 _static_file_list = set(["A3D.csv", "output.pdb"])
 _dynamic_file_list = set(["CABSflex_rmsf.png", "CABSflex_rmsf.csv", "averages"])
+_auto_mut_file_list = set(["A3D.csv", "output.pdb", "Mutations_summary.csv"])
 _other_files = set(["Aggrescan.log", "Aggrescan.error", "input.pdb", "input.pdb.gz", "clip.webm", "models.tar.gz",
                     "stats.tar.gz", "config.ini", "output.pdb", "MutantEnergyDiff"])
 
@@ -155,7 +156,7 @@ def check_jobs(*jobs):
         elif isfile(join(working_dir, "Aggrescan.error")):
             query_db("UPDATE user_queue SET status='error' WHERE jid=?", [jid], insert=True)
         else:
-            details = query_db("SELECT dynamic, mutate FROM project_details WHERE jid=?", [jid], one=True)
+            details = query_db("SELECT dynamic, mutate, auto_mutation FROM project_details WHERE jid=?", [jid], one=True)
             files_in_dir = set([os.path.basename(i) for i in glob(join(working_dir, "*"))])
             if details['dynamic']:  # attempt to deduct if the job is running or the files are simply not present in the working dir
                 missing_files = len(_static_file_list - files_in_dir) + len(_dynamic_file_list - files_in_dir)
@@ -165,6 +166,13 @@ def check_jobs(*jobs):
                     done = True
                 else:
                     query_db("UPDATE user_queue SET status='missing_files' WHERE jid=?", [jid], insert=True)
+
+            elif details['auto_mutation']:
+                if _auto_mut_file_list - files_in_dir:  # "since the most important files are present we assume the job is done"
+                    query_db("UPDATE user_queue SET status='missing_files' WHERE jid=?", [jid], insert=True)
+                else:
+                    query_db("UPDATE user_queue SET status='done' WHERE jid=?", [jid], insert=True)
+                    done = True
             else:
                 if _static_file_list - files_in_dir:  # "since two most important files are present we assume the job is done"
                     query_db("UPDATE user_queue SET status='missing_files' WHERE jid=?", [jid], insert=True)

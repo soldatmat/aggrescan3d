@@ -59,7 +59,7 @@ class MyForm(Form):
                           choices=[('1', 'Yes'), ('0', 'No')],
                           validators=[foldx_and_m_validator],
                           default='0')
-    auto_mutation = RadioField('Automatically mutate residues',
+    auto_mutation = RadioField('Enhance protein solubility',
                                choices=[('1', 'Yes'), ('0', 'No')],
                                validators=[auto_mut_validator],
                                default='0')
@@ -216,10 +216,10 @@ def up_mutation():
 def up_automutation():
     if request.method == 'POST':
         jid = request.form.get('jid', '')
-        n_cores = request.form.get('n_cores', '')
         n_mutated = request.form.get('n_mutated', '')
+        n_cores = request.form.get('n_cores', '')
 
-        automut = "%s %s " % (n_cores, n_mutated) + " ".join(request.form.getlist('toreplace[]'))
+        automut = "%s %s " % (n_mutated, n_cores) + " ".join(request.form.getlist('toreplace[]'))
         details = query_db("SELECT project_name, working_dir FROM user_queue WHERE \
                 jid=?", [jid], one=True)
         proname = details['project_name'] + " (automated mutations)"

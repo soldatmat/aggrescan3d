@@ -69,7 +69,8 @@ class Job:
             pass
         if self.foldx:
             self.foldx_handler = fold(foldx_dir=self.foldx, work_dir=self.work_dir,
-                                      script_dir=resource_filename("aggrescan", "data"))
+                                      script_dir=resource_filename("aggrescan", "data"),
+                                      skip_minimization=self.subprocess)
         save_config_file(config=config, work_dir=self.work_dir)
 
     def run_job(self):

@@ -7,6 +7,7 @@ from subprocess import PIPE, Popen
 from os.path import join, isfile
 import platform
 
+
 _name = "FoldX"
 if platform.system() == "Windows":
     _bin_name = "foldx.exe"
@@ -22,18 +23,19 @@ class FoldxWrap:
     If the file is not present in scripts dir, the class will attempt to create it
     This class can be used to run energy minimization and mutant creation with foldx
     """
-    def __init__(self, foldx_dir="", script_dir="", work_dir=""):
+    def __init__(self, foldx_dir="", script_dir="", work_dir="", skip_minimization=False):
         self.bin_dir = foldx_dir
         self.script_dir = script_dir
         self.fold_config = join(self.script_dir, "repairPDB.txt")
         self.mut_fold_config = join(self.script_dir, "buildModel.txt")
         self.agg_work_dir = work_dir
+        self.skip = skip_minimization
         try:
             self._check_files()
         except logger.FoldXError:
             raise
 
-    def minimize_energy(self, working_dir="", cleanup=True):
+    def minimize_energy(self, working_dir="", cleanup=True, skip_min=False):
         try:
             os.chdir(working_dir)
         except OSError:
@@ -49,7 +51,10 @@ class FoldxWrap:
                 shutil.copyfile(join(self.bin_dir, "rotabase.txt"), join(working_dir, "rotabase.txt"))
                 shutil.copyfile(join(self.script_dir, "repairPDB.txt"), join(working_dir, "repairPDB.txt"))
         fold_cmd = [join(self.bin_dir, _bin_name), "-f", "repairPDB.txt"]
-        self._run_foldx(cmd=fold_cmd, msg="Starting FoldX energy minimalization", outfile="finalRepair.out")
+        if not skip_min:
+            self._run_foldx(cmd=fold_cmd, msg="Starting FoldX energy minimalization", outfile="finalRepair.out")
+        else:
+            shutil.move("input.pdb", "input_Repair.pdb")    # Pretend it was ran
         if cleanup:
             try:
                 shutil.move("input_Repair.fxout", "RepairPDB.fxout")
@@ -61,7 +66,7 @@ class FoldxWrap:
     def build_mutant(self, working_dir="", mutation_list=""):
         os.chdir(working_dir)
         logger.to_file(filename="individual_list.txt", content=mutation_list)
-        self.minimize_energy(working_dir=working_dir, cleanup=False)
+        self.minimize_energy(working_dir=working_dir, cleanup=False, skip_min=self.skip)
         _cmd = [join(self.bin_dir, _bin_name), "-f", self.mut_fold_config]
         self._run_foldx(cmd=_cmd, msg="Building mutant model", outfile="buildMutant.out")
         try:
@@ -160,3 +165,4 @@ class FoldxWrap:
             raise logger.FoldXError("FoldX mutation requires %s file to be present." % self.mut_fold_config +
                                     "If default settings are used it should be in data folder inside aggrescan directory." +
                                     "Attempted to re-write the file %s to %s but failed" % (self.mut_fold_config, self.script_dir))
+

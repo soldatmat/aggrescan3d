@@ -3,6 +3,7 @@
 import multiprocessing as mp
 from subprocess import Popen, PIPE
 from collections import OrderedDict
+from os.path import join, isfile
 import os
 import re
 import shutil
@@ -32,12 +33,13 @@ def run_auto_mutation(work_dir, options, foldx_loc):
     pool = mp.Pool(n_processes)
     mutations, avg_score = _mutation_list(work_dir=work_dir, excluded_list=to_exclude, n_mutations=n_mutations)
     if not mutations:
+        with open(join(work_dir, "Mutations_summary.csv"), "w") as f:   # leave an empty file for the server
+            pass
         return
     pool.map(_run_job, [(i, foldx_loc, work_dir) for i in mutations])
-    to_clean = _analyze_results(work_dir=work_dir, output_file="Mutations_summary.csv", mutation_list=mutations,
-                                base_avg_score=avg_score)
-    # to_clean stays for now but it likely won't be needed as all the scores will be kept (maybe)
-    # TODO Move results from folders to the main folder with appropriate names?
+    _analyze_results(work_dir=work_dir, output_file="Mutations_summary.csv", mutation_list=mutations,
+                     base_avg_score=avg_score)
+    _cleanup(work_dir=work_dir, mutation_list=mutations)
 
 
 def _mutation_list(work_dir, excluded_list, n_mutations):
@@ -89,7 +91,7 @@ def _run_job(args):
     """
     mutation, foldx, work_dir = args
     os.chdir(work_dir)
-    cmd = ["aggrescan", "-i", "output.pdb", "-v", "1", "-w", mutation, "-m", mutation, "-f", foldx]
+    cmd = ["aggrescan", "-i", "output.pdb", "-v", "4", "-w", mutation, "-m", mutation, "-f", foldx, "--subprocess"]
     logger.info(module_name=_name, msg="Mutating residue number %s from chain %s (%s) into %s "
                                        " " % (mutation[2:-1], mutation[-1], _aa_dict_F[mutation[0]],
                                               _aa_dict_F[mutation[1]]))  # converting letters into full names
@@ -130,6 +132,24 @@ def _analyze_results(work_dir, output_file, mutation_list, base_avg_score):
         for mutation, values in data.items():
             f.write("%s,%.4f,%.4f,%.4f\n" % (mutation, values[0], values[1], values[2]))
     return unnecessary_results
+
+
+def _cleanup(work_dir, mutation_list):
+    for mutation in mutation_list:
+        if isfile(join(work_dir, mutation, "A3D.csv")) and isfile(join(work_dir, mutation, "output.pdb")):
+            shutil.move(join(work_dir, mutation, "A3D.csv"), join(work_dir, "%s%s" % (mutation, ".csv")))
+            shutil.move(join(work_dir, mutation, "output.pdb"), join(work_dir, "%s%s" % (mutation, ".pdb")))
+            shutil.rmtree(join(work_dir, mutation))
+        else:
+            if isfile(join(work_dir, mutation, "Aggrescan.error")):
+                shutil.move(join(work_dir, mutation, "Aggrescan.error"), join(work_dir, "%s%s" % (mutation, ".error")))
+                shutil.rmtree(join(work_dir, mutation))
+            else:
+                with open(join(work_dir, "%s%s" %(mutation, ".error")), "w") as f:
+                    f.write("The mutation has failed and no error log was created during the simulation. "
+                            "This is unexpected and if you require further assistance please contact us or leave a bug "
+                            "report on our bitbucket at "
+                            "https://bitbucket.org/lcbio/aggrescan3d/issues?status=new&status=open")
 
 
 # This is a copy from somewhere else, maybe should put it somewhere for imports

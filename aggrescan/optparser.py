@@ -3,10 +3,11 @@
 """Module that handles argument parsing and stores default program options"""
 import argparse
 from os import getcwd
-from os.path import abspath, join
+from os.path import abspath, join, isfile
 import json
 import re
 import logger
+from pkg_resources import resource_filename
 
 
 _name = "AggParser"
@@ -31,7 +32,6 @@ _shorts = {
     'am': 'auto_mutation'
 }
 
-
 class ExtendAction(argparse.Action):
     def __call__(self, parser, namespace, values, option_string=None):
         items = getattr(namespace, self.dest) or []
@@ -53,10 +53,11 @@ def parse(options):
     cabs_config, foldx, naccess = '', '', ''
     if read.cabs_config:
         cabs_config = abspath(read.cabs_config)
-    if read.foldx:
-        foldx = abspath(read.foldx)
+    if read.foldx != "argument_not_used" and read.foldx is not None:   # Prevent assiging a path to not-used argument
+        read.foldx = abspath(read.foldx)
     if read.naccess:
         naccess = abspath(read.naccess)
+    foldx = _handle_foldx(read.foldx)
     work_dir = abspath(read.work_dir)
     tmp_dir = join(work_dir, "tmp")
     new_mut = _parse_mut(read.mutate)
@@ -89,7 +90,8 @@ def parse(options):
         "cabs_dir": read.cabs_dir,
         "cabs_config": cabs_config,
         "n_models": read.n_models,
-        "tmp_dir": tmp_dir
+        "tmp_dir": tmp_dir,
+        "subprocess": read.subprocess
     }
     return options
 
@@ -276,8 +278,11 @@ def get_parser_object():
                         '--foldx',
                         metavar='',
                         type=str,
+                        nargs='?',
+                        default="argument_not_used",
                         help="""The program will attempt to run foldX on the provided pdb file or code 
-                                 using the path provided in this option.""")
+                                 using the path provided in this option. Once the path is provided subsequent runs can 
+                                 can omit the path and simply use -f (it will be written in program data""")
 
     parser.add_argument('-v',
                         '--verbose',
@@ -294,6 +299,7 @@ def get_parser_object():
                         default='',
                         type=str,
                         help="""Only consider a specific chain while performing calculations""")
+
     parser.add_argument('-M',
                         '--movie',
                         metavar='',
@@ -322,6 +328,13 @@ def get_parser_object():
                               "The list should follow the naming convention of <Residue number><Chain ID>" 
                               "For example: '2 2 1A' to mutate 2 residues using 2 processes at once and exclude the first residue of A chain"
                               " from the mutation candidates. Which will result in 16 mutants (4^2)")
+
+    parser.add_argument('--subprocess',
+                        default=False,
+                        action="store_true",
+                        help="""Internal option but can be used by the user - this is used to signal that the run is 
+                                actually a subprocess of A3D's auto mutation procedure. Using this option means that no 
+                                energy minimization will be perfomed before creating a mutant.""")
 
     return parser
 
@@ -370,6 +383,7 @@ def _parse_auto_mut(argument):
         else:
             return n_mutations, n_threads
 
+
 def _parse_mut(mutation_list):
     p = re.compile('(?P<oldres>[A-Z])'
                    '(?P<newres>[A-Z])'
@@ -390,3 +404,24 @@ def _parse_mut(mutation_list):
                                 "Correct formatting is <Oldres><Newres><ID><chain>. "
                                 "For example MW1A. Mind the capital letters. ")
     return out_list
+
+
+def _handle_foldx(user_input):
+    """
+    Either save the provdied FoldX path to a file or try to read the path from the file.
+    If the user sepcified -f with no argument the user_input is None
+    if the user never used the -f the user_input is default ("")
+    """
+    if user_input == "argument_not_used":    # The option was never selected
+        return ""
+    if user_input is not None:  # A path is actually provided
+        with open(join(resource_filename("aggrescan", "data"), "foldx_dir.txt"), 'w') as f:
+            f.write(user_input)
+    else:
+        if not isfile(join(resource_filename("aggrescan", "data"), "foldx_dir.txt")):
+            raise logger.InputError("--foldx option used but no path has been specified. If you've never used the option "
+                                    "you need to privde a path to FoldX directory. It can be ommited in subsequent runs "
+                                    "as it will be saved in program's data")
+        with open(join(resource_filename("aggrescan", "data"), "foldx_dir.txt"), 'r') as f:
+            user_input = f.read().strip()
+    return user_input

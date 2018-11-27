@@ -23,7 +23,6 @@ def create_mut_plot(data_dir):
     mutants = [""]      # The first is a fake - it will read the base simulation result and name it Base
     max_mutants, counter = 12, 0  # This is also used somewhere else so maybe should unify it
     p = []  # To create the figure object in a loop
-
     with open(join(data_dir, "Mutations_summary.csv"), "r") as f:
         f.readline()
         for line in f:
@@ -31,6 +30,7 @@ def create_mut_plot(data_dir):
             counter += 1
             if counter >= max_mutants:
                 break
+
     counter = 0
     colors = bokeh.palettes.Category10[10]  # This is not enough colors need 13 for 12 mutants and its only 10
     colors.append('#1E1717')    # almost black
@@ -39,8 +39,10 @@ def create_mut_plot(data_dir):
     legend_items = []
     for mutant in mutants:
         x, y, chain, name, index, status = [], [], [], [], [], []
-        with open(join(data_dir, mutant, "A3D.csv"), 'r') as f:
-            if not mutant:
+        mutant = mutant if mutant else "A3D"    # It's a band aid considering file locations and names have changed
+                                                # (Base csv is named A3D.csv)
+        with open(join(data_dir, mutant + ".csv"), 'r') as f:
+            if mutant == "A3D":     # Following the weird convention to get the Base case first with the name Base
                 mutant = "Base"
             f.readline()    # skip the initial line with labels
             for line in f:

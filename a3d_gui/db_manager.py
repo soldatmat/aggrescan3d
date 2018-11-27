@@ -103,7 +103,7 @@ def add_job_to_db():
         if "work_dir :" in line:
             project_work_dir = line.split(":")[1].strip()
     try:
-        options, mutation = reverse_config(join(project_work_dir, "config.ini"))    # relies on ag3d automatic saving of parsed config
+        options, mutation = reverse_config(join(project_work_dir, "config.ini"))    # relies on A3D automatic saving of parsed config
     except UnboundLocalError:
         return Response("This file doesn't contain a working dir field which is necessary. "
                         "Please select a valid config.ini file.",
@@ -117,12 +117,13 @@ def add_job_to_db():
     mutate = 1 if mutation else 0
     dynamic = 1 if options['dynamic'] else 0
     foldx = 1 if options['foldx'] else 0
+    auto_mutation = options['auto_mutation']
     query_db("INSERT INTO user_queue (jid, project_name, working_dir, pid)\
             VALUES(?,?,?,?)",
              [jid, project_name, project_work_dir, -100], insert=True)  # -100 should never be a valid pid
-    query_db("INSERT INTO project_details (jid, dynamic, mutate, distance, foldx) \
-             VALUES(?,?,?,?,?)",
-             [jid, dynamic, mutate, options['distance'],  foldx], insert=True)
+    query_db("INSERT INTO project_details (jid, dynamic, mutate, distance, foldx, auto_mutation) \
+             VALUES(?,?,?,?,?,?)",
+             [jid, dynamic, mutate, options['distance'],  foldx, auto_mutation], insert=True)
     try:
         with open(get_filepath(jid, "input.pdb"), 'r') as f:
             p = PdbParser(f, options['chain'])
