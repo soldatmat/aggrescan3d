@@ -25516,6 +25516,15 @@ $3Dmol.GLViewer = (function() {
             show();
             return this;
         };
+
+        /**
+         * Return all labels from viewer
+         *
+         * @function $3Dmol.GLViewer#getAllLabels
+         */
+        this.getAllLabels = function() {
+            return labels;
+        };
         
         // Modify label style
         /**

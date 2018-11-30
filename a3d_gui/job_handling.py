@@ -149,12 +149,12 @@ def check_jobs(*jobs):
         done = False    # helper to reduce the number of ifs
         working_dir = query_db("SELECT working_dir FROM user_queue WHERE jid=?", [jid])[0][0]
         job_pid = query_db("SELECT pid FROM user_queue WHERE jid=?", [jid])[0][0]
-        if is_running(job_pid):
+        if isfile(join(working_dir, "Aggrescan.error")):
+            query_db("UPDATE user_queue SET status='error' WHERE jid=?", [jid], insert=True)
+        elif is_running(job_pid):
             query_db("UPDATE user_queue SET status='running' WHERE jid=?", [jid], insert=True)
         elif not exists(working_dir):
             query_db("UPDATE user_queue SET status='missing_files' WHERE jid=?", [jid], insert=True)
-        elif isfile(join(working_dir, "Aggrescan.error")):
-            query_db("UPDATE user_queue SET status='error' WHERE jid=?", [jid], insert=True)
         else:
             details = query_db("SELECT dynamic, mutate, auto_mutation FROM project_details WHERE jid=?", [jid], one=True)
             files_in_dir = set([os.path.basename(i) for i in glob(join(working_dir, "*"))])

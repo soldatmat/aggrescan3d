@@ -351,6 +351,11 @@
                 <span data-toggle="tooltip" rel='tooltip' data-placement="right" title="Show labels of aggregation-prone residues"><i class="fa fa-exclamation-circle"></i></span>
                 <button class="btn btn-info" id="show_labels_1" onclick="showLabels(1)"><i class="fa fa-eye"></i>Show labels</button>
         </td></tr>
+                <tr>       <td><div class="dropdown">
+                      <button class="btn btn-drop" id="delete_labels_1" onclick="showOptions('1')"><i class="fa fa-remove"></i>Delete label(s)</button>
+                                  <div id="dropdown_1" class="dropdown-content">
+                                  </div>
+                            </div></td></tr>
         <tr><td>
                 <span data-toggle="tooltip" rel='tooltip' data-placement="right" title="View the structure as a WEBM vide"><i class="fa fa-exclamation-circle"></i></span>
                 <a class="btn btn-success" id="Video" onclick="loadVideo(this)" data-filename="{{url_for('ustatic', filename='clip.webm', jobid=jid)}}"><i class="fa fa-eye"></i> Play the video</a>
@@ -408,17 +413,24 @@
                     <div id="cabs_model_viewer"></div>
                   </div>
                   <div class="row">
-                      <table class="snapshot_panel">
+                   <table class="snapshot_panel">
                           <tr>
                         <form id="data_2" class="submit_snapshot" method="post" enctype="multipart/form-data">
-                            <td><input name="text" type="text" id="text_2" maxlength="30" size="10" style="font-size:14pt" placeholder="Custom snapshot name" value="{{'%s' % (info['project_name'][:6])}}"/></td>
-                            <td><button class="btn btn-info" id="download_pic"  value="Submit Button"><i class="fa fa-eye"></i>Take snapshot</button></td>
+                            <td><input name="text" type="text" id="text_2" maxlength="30" size="10" style="font-size:14pt" placeholder="Custom snapshot name" value="{{'%s' % (info['project_name'][:6])}}"/>
+                            <button class="btn btn-info" id="download_pic_2"  value="Submit Button"><i class="fa fa-eye"></i>Take snapshot</button></td>
                         </form>
-                          <form id="label_2" class="label_residue" method="post" enctype="multipart/form-data">
-                              <td><input name="text" type="text" id="get_label_2" maxlength="30" size="10" style="font-size:14pt" placeholder="12A" value=""/></td>
-                              <td><button class="btn btn-info" id="submit_label_2"  value="Submit Button"><i class="fa fa-eye"></i>Label residue</button></td>
+                        <form id="label_2" class="label_residue" method="post" enctype="multipart/form-data">
+                            <td><input name="text" type="text" id="get_label_2" maxlength="30" size="10" style="font-size:14pt" placeholder="12A, 15B, etc" value=""/>
+                            <button class="btn btn-info" id="submit_label_2"  value="Submit Button"><i class="fa fa-eye"></i>Label residue(s)</button></td>
                         </form>
-                        <td><button class="btn btn-info" id="show_labels_2" onclick="showLabels(2)"><i class="fa fa-eye"></i>Show labels</button></td>
+                          </tr>
+                          <tr>
+                        <td><button class="btn btn-info" id="show_labels_2" onclick="showLabels(2)"><i class="fa fa-eye"></i>Show aggregation prone labels</button></td>
+                              <td><div class="dropdown">
+                      <button class="btn btn-drop" id="delete_labels_2" onclick="showOptions('2')"><i class="fa fa-remove"></i>Delete label(s)</button>
+                                  <div id="dropdown_2" class="dropdown-content">
+                                  </div>
+                            </div></td>
                           </tr>
                       </table>
                   </div>
@@ -535,14 +547,22 @@
                       <table class="snapshot_panel">
                           <tr>
                         <form id="data_3" class="submit_snapshot" method="post" enctype="multipart/form-data">
-                            <td><input name="text" type="text" id="text_3" maxlength="30" size="10" style="font-size:14pt" placeholder="Custom snapshot name" value="{{'%s' % (info['project_name'][:6])}}"/></td>
-                            <td><button class="btn btn-info" id="download_pic_2"  value="Submit Button"><i class="fa fa-eye"></i>Take snapshot</button></td>
+                            <td><input name="text" type="text" id="text_3" maxlength="30" size="10" style="font-size:14pt" placeholder="Custom snapshot name" value="{{'%s' % (info['project_name'][:6])}}"/>
+                            <button class="btn btn-info" id="download_pic_3"  value="Submit Button"><i class="fa fa-eye"></i>Take snapshot</button></td>
                         </form>
                         <form id="label_3" class="label_residue" method="post" enctype="multipart/form-data">
-                            <td><input name="text" type="text" id="get_label_3" maxlength="30" size="10" style="font-size:14pt" placeholder="12A" value=""/></td>
-                            <td><button class="btn btn-info" id="submit_label_3"  value="Submit Button"><i class="fa fa-eye"></i>Label residue</button></td>
+                            <td><input name="text" type="text" id="get_label_3" maxlength="30" size="10" style="font-size:14pt" placeholder="12A" value=""/>
+                            <button class="btn btn-info" id="submit_label_3"  value="Submit Button"><i class="fa fa-eye"></i>Label residue(s)</button></td>
                         </form>
-                        <td><button class="btn btn-info" id="show_labels_3" onclick="showLabels(3)"><i class="fa fa-eye"></i>Show labels</button></td>
+                          </tr>
+                          <tr>
+                        <td><button class="btn btn-info" id="show_labels_3" onclick="showLabels(3)"><i class="fa fa-eye"></i>Show aggregation prone labels</button></td>
+                              <td><div class="dropdown">
+                      <button class="btn btn-drop" id="delete_labels_3" onclick="showOptions('3')"><i class="fa fa-remove"></i>Delete label(s)</button>
+                                  <div id="dropdown_3" class="dropdown-content">
+                                      <!--<a href="javascript:void(0)" onclick="removeLabels(3, 'All')">All</a>-->
+                                  </div>
+                            </div></td>
                           </tr>
                       </table>
                   </div>
@@ -563,7 +583,8 @@
                 {% endif %}
               {% endif %}
       </div>
-          </div>
+          
+
   </div> <!-- auto mutation end -->
 {% endif %} <!-- auto mutation if -->
 
@@ -671,6 +692,21 @@ function loadVideo(o) {
     $('#3Dmol-viewer').empty();
     $('#3Dmol-viewer').html($('<video width="740px" height="640px" controls="controls" autoplay="autoplay" loop="loop" preload="auto">' +
         '<source src="' + o.dataset.filename + '" type=\'video/webm;codecs="vp8, vorbis"\'/>'));
+
+}
+
+function showOptions(viewerNumber) {
+    var thisViewer;
+    if (viewerNumber=="1") thisViewer = viewer;
+    if (viewerNumber=="2") thisViewer = viewer_2;
+    if (viewerNumber=="3") thisViewer = viewer_3;
+    var labels = thisViewer.getAllLabels();
+    $('#dropdown_' + viewerNumber).empty();
+    $('#dropdown_' + viewerNumber).append('<a href="javascript:void(0)" onclick="removeLabels(' + viewerNumber + ', \'All\')">All</a>');
+    for (var i = 0; i < labels.length; i++){
+        $('#dropdown_' + viewerNumber).append('<a href="javascript:void(0)" onclick="removeLabels(' + viewerNumber + ', \'' + labels[i].text +'\')">' + labels[i].text + '</a>');
+    }
+    document.getElementById('dropdown_' + viewerNumber).classList.toggle("show");
 
 }
 
@@ -1068,8 +1104,6 @@ function load_cabs_3dmol(o) {
     $("tr[name^=row_]").removeClass("current_model");
     $("tr[name='row_"+o.id+"']").removeClass("not_current");
     $("tr[name='row_"+o.id+"']").addClass("current_model");
-    $('#show_labels_2').attr('onclick', "showLabels(2)");   // In case it was clicked this should reset the button
-    $('#show_labels_2').html("<i class=\"fa fa-eye\"><\i> Show labels");
     $.get(file, null, function (data) {
         viewer_2.clear();
         viewer_2.addAsOneMolecule(data, "pdb");
@@ -1134,8 +1168,6 @@ function load_mutant_3dmol(o) {
     $("tr[name^=row_]").removeClass("current_model");
     $("tr[name='row_"+o.id+"']").removeClass("not_current");
     $("tr[name='row_"+o.id+"']").addClass("current_model");
-    $('#show_labels_3').attr('onclick', "showLabels(3)");   // In case it was clicked this should reset the button
-    $('#show_labels_3').html("<i class=\"fa fa-eye\"><\i> Show labels");
     $.get(file, null, function (data) {
         viewer_3.clear();
         viewer_3.addAsOneMolecule(data, "pdb");
@@ -1218,13 +1250,14 @@ $("form.label_residue").submit(function(e) {
     e.preventDefault();
     // This is hacky, wish I knew the syntax, anyway gets a number, but its string type
     var viewer_number = e.currentTarget[0].id.split("_")[2];
-    var name = $('#get_label_' + viewer_number).val();
-    addCustomLabel(viewer_number, name)
+    var name = $('#get_label_' + viewer_number).val().split(',');
+    for (var i = 0; i < name.length; i++) {
+        addCustomLabel(viewer_number, name[i].trim());
+    }
 });
 
 function showLabels(arg) {
     var selectAggregationProne = function (atom) {
-        console.log(atom.chain + atom.rescode);
         if (atom.b > 0) return true;
         return false;
         };
@@ -1238,8 +1271,6 @@ function showLabels(arg) {
     // (and I don't care enough to fix the function)
     this_viewer.addResLabels(sel, { backgroundColor: 'darkgreen', backgroundOpacity: 0.8});
     this_viewer.render();
-    $('#show_labels_'+ arg).attr('onclick', "removeLabels(" + arg + ")");
-    $('#show_labels_'+ arg).html("<i class=\"fa fa-undo\"><\i> Hide labels");
 
 }
 
@@ -1252,22 +1283,33 @@ function addCustomLabel(viewerNumber, toLabel) {
     if (viewerNumber=="1") this_viewer = viewer;
     if (viewerNumber=="2") this_viewer = viewer_2;
     if (viewerNumber=="3") this_viewer = viewer_3;
+    // getAllLabels is NOT present in 3Dmol by default, I added it manually
+    console.log(this_viewer.getAllLabels());
     var sel = this_viewer.selectedAtoms({predicate : select, byres : true }) ;
     this_viewer.addResLabels(sel, { backgroundColor: 'darkgreen', backgroundOpacity: 0.8});
     this_viewer.render();
 }
 
-function removeLabels(arg) {
+
+function removeLabels(arg, name) {
     var this_viewer;
     if (arg==1) this_viewer = viewer;
     if (arg==2) this_viewer = viewer_2;
     if (arg==3) this_viewer = viewer_3;
-    this_viewer .removeAllLabels();
-    this_viewer .render();
-    $('#show_labels_'+ arg).attr('onclick', "showLabels(" + arg + ")");
-    $('#show_labels_'+ arg).html("<i class=\"fa fa-eye\"><\i> Show labels");
-
-
+    if (name=='All') {
+        this_viewer.removeAllLabels();
+    }
+    else {
+        // Get labels again, this is redundant as this was already asked by the caller
+        // But it should be fast enough and is just easier
+        var labels = this_viewer.getAllLabels()
+        for (var i = 0; i < labels.length; i++) {
+            if (name == labels[i].text) {
+                this_viewer.removeLabel(labels[i]);
+            }
+        }
+    }
+    this_viewer.render();
 }
 
 $(document).ready( function() {
@@ -1400,6 +1442,7 @@ var _  = d3.select("#checkboxx").on("change",change);
 var dane0 =[];
 var dane1 =[];
 var bisectDate = d3.bisector(function(d) { return d.idx; }).left;
+
 
 d3.csv("{{url_for('compute_static_a3dtable',jobid=jid)}}", function(error, data) {
 	var dirty_iterator1 = {};
@@ -1896,6 +1939,20 @@ function conv(filetype) {
     }
 }
 
+
+window.onclick = function(event) {
+  if (!event.target.matches('.btn-drop')) {
+
+    var dropdowns = document.getElementsByClassName("dropdown-content");
+    var i;
+    for (i = 0; i < dropdowns.length; i++) {
+      var openDropdown = dropdowns[i];
+      if (openDropdown.classList.contains('show')) {
+        openDropdown.classList.remove('show');
+      }
+    }
+  }
+}
 
 </script>
 
