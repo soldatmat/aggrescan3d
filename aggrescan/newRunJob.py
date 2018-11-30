@@ -109,7 +109,8 @@ class Job:
         self.cleanup()
         if self.auto_mutation:
             self.check_auto_mut(pdb_obj=pdbObj)     # This will also modify the auto_mutation excluded part slightly
-            run_auto_mutation(work_dir=self.work_dir, options=self.auto_mutation, foldx_loc=self.foldx)
+            run_auto_mutation(work_dir=self.work_dir, options=self.auto_mutation,
+                              foldx_loc=self.foldx, distance=self.distance)
 
     def post_processing(self, work_dir="", final=True, model_name="folded"):    # TODO remove this function?
         prepare_output(work_dir=work_dir, final=final, model_name=model_name)
