@@ -59,7 +59,7 @@
                         <td class="col-md-9">
                             <a class="btn btn-success" id="btn_done" onclick="change_status(this)" data-status="done"><i class="fa fa-heart"></i> Done</a>
                             <a class="btn btn-danger" id="btn_error" onclick="change_status(this)" data-status="error"><i class="fa fa-ban"></i> Error</a>
-                            <a class="btn btn-info" id="btn_running" onclick="change_status(this)" data-status="running"><i class="fa fa-life-saver"></i> Running</a>
+                            <a class="btn btn-info" id="btn_running" onclick="change_status(this)" data-status="running"><i class="fa fa-play"></i> Running</a>
                         </td>
                     </tr>
                     <tr>
@@ -67,7 +67,7 @@
                             <strong> Rerun this job </strong>
                             <br><i> Delete the log and start the job again with the same settings and in the same working directory </i> </td>
                         <td class="col-md-9">
-                            <a class="btn btn-warning" id="btn_rerun" onclick="rerun_job()"><i class="fa fa-cut"></i>Rerun this job</a>
+                            <a class="btn btn-warning" id="btn_rerun" onclick="rerun_job()"><i class="fa fa-refresh"></i> Rerun this job</a>
 
                         </td>
                     </tr>
@@ -162,7 +162,7 @@
                         <span data-toggle="tooltip" rel='tooltip' data-placement="right" style="font-weight:normal" title="format: old residue name, chain, residue index, new residue name"><i class="fa fa-info-circle"></i></span>
             </td>
             <td>
-                <span class='sequence'> {{ ",".join(info['mutation'].values()) }}
+                <span class='sequence'>{{ ",".join(info['mutation'].values()) }}
                 </span>
             </td>
         </tr>
@@ -416,18 +416,19 @@
                    <table class="snapshot_panel">
                           <tr>
                         <form id="data_2" class="submit_snapshot" method="post" enctype="multipart/form-data">
-                            <td><input name="text" type="text" id="text_2" maxlength="30" size="10" style="font-size:14pt" placeholder="Custom snapshot name" value="{{'%s' % (info['project_name'][:6])}}"/>
-                            <button class="btn btn-info" id="download_pic_2"  value="Submit Button"><i class="fa fa-eye"></i>Take snapshot</button></td>
+                            <td><input name="text" type="text" id="text_2" maxlength="30" size="22" style="font-size:14pt" placeholder="Custom snapshot name" value="{{'%s' % (info['project_name'][:6])}}"/></td>
+                            <td><button class="btn btn-info btn-viewer" id="download_pic_2"  value="Submit Button"><i class="fa fa-eye"></i>Take snapshot</button></td>
                         </form>
                         <form id="label_2" class="label_residue" method="post" enctype="multipart/form-data">
-                            <td><input name="text" type="text" id="get_label_2" maxlength="30" size="10" style="font-size:14pt" placeholder="12A, 15B, etc" value=""/>
-                            <button class="btn btn-info" id="submit_label_2"  value="Submit Button"><i class="fa fa-eye"></i>Label residue(s)</button></td>
+                            <td><input name="text" type="text" id="get_label_2" maxlength="30" size="10" style="font-size:14pt" placeholder="12A, 15B, etc" value=""/></td>
+                        <td><button class="btn btn-info btn-viewer" id="submit_label_2"  value="Submit Button"><i class="fa fa-eye"></i>Label residue(s)</button></td>
                         </form>
                           </tr>
+                       <tr class="row-break"><td></td></tr>
                           <tr>
-                        <td><button class="btn btn-info" id="show_labels_2" onclick="showLabels(2)"><i class="fa fa-eye"></i>Show aggregation prone labels</button></td>
+                        <td><button class="btn btn-info btn-viewer" id="show_labels_2" onclick="showLabels(2)"><i class="fa fa-eye"></i> Show aggregation prone labels</button></td>
                               <td><div class="dropdown">
-                      <button class="btn btn-drop" id="delete_labels_2" onclick="showOptions('2')"><i class="fa fa-remove"></i>Delete label(s)</button>
+                      <button class="btn btn-drop" id="delete_labels_2" onclick="showOptions('2')"><i class="fa fa-remove"></i> Delete label(s)</button>
                                   <div id="dropdown_2" class="dropdown-content">
                                   </div>
                             </div></td>
@@ -519,7 +520,7 @@
                             </td>
                         <td>
                             <h5><strong>Score comparison</strong></h5>
-                            <span data-toggle="tooltip" rel='tooltip' data-placement="right" title="Difference in average A3D score. Positive number means that the mutant is less aggregation prone."><i class="fa fa-info-circle"></i></span>
+                            <span data-toggle="tooltip" rel='tooltip' data-placement="right" title="Difference between average A3D scores (the lower the number the less aggregation prone mutant should be)"><i class="fa fa-info-circle"></i></span>
                         </td>
                         <td></td>
                         <td></td>
@@ -547,18 +548,19 @@
                       <table class="snapshot_panel">
                           <tr>
                         <form id="data_3" class="submit_snapshot" method="post" enctype="multipart/form-data">
-                            <td><input name="text" type="text" id="text_3" maxlength="30" size="10" style="font-size:14pt" placeholder="Custom snapshot name" value="{{'%s' % (info['project_name'][:6])}}"/>
-                            <button class="btn btn-info" id="download_pic_3"  value="Submit Button"><i class="fa fa-eye"></i>Take snapshot</button></td>
+                            <td><input name="text" type="text" id="text_3" maxlength="30" size="22" style="font-size:14pt" placeholder="Custom snapshot name" value="{{'%s' % (info['project_name'][:6])}}"/></td>
+                            <td><button class="btn btn-info btn-viewer" id="download_pic_3"  value="Submit Button"><i class="fa fa-eye"></i>Take snapshot</button></td>
                         </form>
                         <form id="label_3" class="label_residue" method="post" enctype="multipart/form-data">
-                            <td><input name="text" type="text" id="get_label_3" maxlength="30" size="10" style="font-size:14pt" placeholder="12A" value=""/>
-                            <button class="btn btn-info" id="submit_label_3"  value="Submit Button"><i class="fa fa-eye"></i>Label residue(s)</button></td>
+                            <td><input name="text" type="text" id="get_label_3" maxlength="30" size="10" style="font-size:14pt" placeholder="12A, 13B, etc" value=""/></td>
+                            <td><button class="btn btn-info btn-viewer" id="submit_label_3"  value="Submit Button"><i class="fa fa-eye"></i>Label residue(s)</button></td>
                         </form>
                           </tr>
+                          <tr class="row-break"><td></td></tr>
                           <tr>
-                        <td><button class="btn btn-info" id="show_labels_3" onclick="showLabels(3)"><i class="fa fa-eye"></i>Show aggregation prone labels</button></td>
+                        <td><button class="btn btn-info btn-viewer" id="show_labels_3" onclick="showLabels(3)"><i class="fa fa-eye"></i> Show aggregation prone labels</button></td>
                               <td><div class="dropdown">
-                      <button class="btn btn-drop" id="delete_labels_3" onclick="showOptions('3')"><i class="fa fa-remove"></i>Delete label(s)</button>
+                      <button class="btn btn-drop" id="delete_labels_3" onclick="showOptions('3')"><i class="fa fa-remove"></i> Delete label(s)</button>
                                   <div id="dropdown_3" class="dropdown-content">
                                       <!--<a href="javascript:void(0)" onclick="removeLabels(3, 'All')">All</a>-->
                                   </div>
@@ -583,7 +585,7 @@
                 {% endif %}
               {% endif %}
       </div>
-          
+
 
   </div> <!-- auto mutation end -->
 {% endif %} <!-- auto mutation if -->
@@ -741,7 +743,7 @@ function getGallery() {
             contentType: 'application/json',
             success: function(response) {
                 if (response.length == 0) $('#no_pics').html('<p style="font-size:20px">' +
-                    '<strong> There are no snapshots for this project yet. Take some in the Structure or Dynamic tabs!</strong></p>')
+                    '<strong> There are no snapshots for this project yet. Take some in the Structure, Dynamic or Automated mutations tabs!</strong></p>')
                 else {
                     for (i=0; i<response.length; ++i){
                         $('#gallery-table').append(
@@ -1284,7 +1286,7 @@ function addCustomLabel(viewerNumber, toLabel) {
     if (viewerNumber=="2") this_viewer = viewer_2;
     if (viewerNumber=="3") this_viewer = viewer_3;
     // getAllLabels is NOT present in 3Dmol by default, I added it manually
-    console.log(this_viewer.getAllLabels());
+    // console.log(this_viewer.getAllLabels());
     var sel = this_viewer.selectedAtoms({predicate : select, byres : true }) ;
     this_viewer.addResLabels(sel, { backgroundColor: 'darkgreen', backgroundOpacity: 0.8});
     this_viewer.render();

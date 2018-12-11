@@ -328,7 +328,7 @@ def get_parser_object():
                              " The list is optional and if no arguments are specified two resides using two threads will be attempted"
                               "The list should follow the naming convention of <Residue number><Chain ID>" 
                               "For example: '2 2 1A' to mutate 2 residues using 2 processes at once and exclude the first residue of A chain"
-                              " from the mutation candidates. Which will result in 16 mutants (4^2)")
+                              " from the mutation candidates. Which will result in 8 mutants (4*2)")
 
     parser.add_argument('--subprocess',
                         default=False,

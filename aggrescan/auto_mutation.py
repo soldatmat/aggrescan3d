@@ -119,14 +119,14 @@ def _analyze_results(work_dir, output_file, mutation_list, base_avg_score):
         with open(os.path.join(work_dir, mutation, "MutantEnergyDiff"), 'r') as f:
             mutation_energy = float(f.read().split()[0])    # This should be guaranteed to work given the check above
         avg_score = sum(scores.values())/len(scores.values())
-        data[mutation] = [mutation_energy, avg_score, base_avg_score - avg_score]
-        if mutation_energy > _energy_threshold or base_avg_score - avg_score > _score_diff_threshold:
+        data[mutation] = [mutation_energy, avg_score, avg_score - base_avg_score]
+        if mutation_energy > _energy_threshold or avg_score - base_avg_score > _score_diff_threshold:
             unnecessary_results.append(mutation)
         logger.info(module_name=_name, msg="Effect of mutation residue number %s from chain %s (%s) into %s: "
                                            "Energy difference: %.4f kcal/mol, Difference in average score from the "
                                            "base case: %.4f"
                                            "" % (mutation[2:-1], mutation[-1], _aa_dict_F[mutation[0]],
-                                                 _aa_dict_F[mutation[1]], mutation_energy, base_avg_score - avg_score))
+                                                 _aa_dict_F[mutation[1]], mutation_energy, avg_score - base_avg_score))
     data = OrderedDict(sorted(data.items(), key=lambda x: x[1][0]))   # sort by mutation energy
     with open(os.path.join(work_dir, output_file), "w") as f:
         f.write("%-12s%-12s%-12s%-12s\n" % ("Mutation", "EnergyDiff", "AvgScore", "AvgScoreDiff"))

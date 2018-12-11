@@ -281,6 +281,18 @@ nav.navbar {
     width: 100%;
 }
 
+.row-break {
+    height: 5px;
+}
+.btn-viewer {
+    padding: 6px;
+    font-size: 16px;
+    border: none;
+    cursor: pointer;
+    display: table-cell;
+    width: 100%;
+}
+
 .btn-drop:hover, .btn-drop:focus {
     background-color: #b96500;
 }
