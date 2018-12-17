@@ -21,9 +21,10 @@ This is a repository for Aggrescan3D standalone application.
 
 *Aggrescan3D* is a python package using *Python 2.7* version. We *highly* recommend that you use the scientific Anaconda distribution that comes with pre-installed packages 
 and conda package manager which allows for an easier and less error prone installation. If you choose to use Anaconda simply go to [their web page](https://www.anaconda.com/download/)
-and download a Python 2.7 installation for your target operating system. Further steps will give specific instructions for conda users as well as for vanilla python.
+and download a Python 2.7 installation for your target operating system (the installer will suggest installing only for current user for Windows systems we also advise that as managing an all-user install can be more challenging 
+and this guide assumes that the user chooses the recommended option). Further steps will give specific instructions for conda users as well as for vanilla python.
 
-##### Tips for users who are not familiar with Python or using command prompt/ terminal:
+##### Tips for users who are not familiar with Python or using command prompt/terminal:
 - *Python3.X* is **NOT** the latest version of *Python2.7* and you should always use *Python2.7* to run Aggrescan3D.
 - Throughout this tutorial a PATH will be frequently mentioned. PATH is a variable that tells the system where to look for your installed programs when you issue commands. Detailed instructions on how to modify it will be given in appropriate parts of this guide.
 - Most sections of this guide contain a correctness test step which can be executed to see wether or not the isntallation was successful. When in doubt run the test. 
@@ -242,7 +243,7 @@ Python's binary is not in the system `PATH`. To check this run in the `Terminal.
 ```/Library/Frameworks/Python.framework/Versions/2.7/bin/python --version```
 
 If you still get the message: `bash: python: command not found` you need to install *Python2.7*. Otherwise add Python's
-binary to the system's `PATH` by running in the `Terminal.app` the following command and tehn reopen the terminal:
+binary to the system's `PATH` by running in the `Terminal.app` the following command and then reopen the terminal:
 
 ```echo "export PATH=/Library/Frameworks/Python.framework/Versions/2.7/bin/:$PATH" >> ~/.bash_profile```
 
@@ -251,6 +252,7 @@ binary to the system's `PATH` by running in the `Terminal.app` the following com
 Assuming you've already installed Python2.7 and made it accessible under command "python" simply install pip via setuptools by:
 
 ```sudo easy_install pip```
+
 #### 2. FoldX (optional)
 
  In order to run stability calculations or mutant calculations FoldX has to be present on the system and PATH to it provided to the program upon running a calculation. 
@@ -271,6 +273,8 @@ Simply type:
 Simply type:
 
 ```pip install aggrescan3d```
+
+*For macOS "El Captian" are newer `six` library comes preinstalled and may cause installation erros. Try running: `pip install aggrescan3d --ignore-installed six` instead.*
 
 ##### Correctness test 
 Run a simulation of lcbio's favorite 2gb1 with:
