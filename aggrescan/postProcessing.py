@@ -5,8 +5,12 @@ import matplotlib as mpl
 mpl.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
-import re, os, warnings
+import re
+import os
+import warnings
 import json
+from os.path import join
+from collections import OrderedDict
 
 _name = "postProc"
 
@@ -112,6 +116,68 @@ def make_plots(data=None, work_dir="", get_figure=False):
             if get_figure: return fig
 
 
+def make_auto_mut_plot(work_dir=""):
+    """
+    Create a collective plot of mutants and the wild type, this is mostly a copy paste from server plot into mpl
+    #TODO actually use fig axes object rather than plt like that
+    """
+    _target_mutations = ["E", "K", "D", "R"]    # This should mirror one in auto_mutation but can't be imported because they also import this first
+    warnings.simplefilter("ignore")
+    mutants = []
+    with open(join(work_dir, "Mutations_summary.csv"), "r") as f:
+        f.readline()
+        for line in f:
+            mutants.append(line.split(",")[0])
+
+    with open(join(work_dir, "A3D.csv"), 'r') as f:
+        f.readline()  # skip the initial line with labels
+        wild_labels, wild_y = [], []
+        for line in f:
+            a = line.strip().split(',')
+            # a goes as follows: model name, chain, index, one letter code, aggrescan score
+            wild_labels.append(("Chain %s" % a[1], a[2] + a[3]))
+            wild_y.append(float(a[-1]))
+        wild_x = [i for i in range(len(wild_y))]
+    while mutants:
+        data = OrderedDict()
+        one_r_mutated = []
+        mutated = mutants[0][0]
+        for mutant in mutants[:]:   # Create a slice to prevent the iterator from skipping itmes
+            if mutant[0] == mutated:
+                one_r_mutated.append(mutants.pop(mutants.index(mutant)))    # Mutations are 'guaranteed' to be unique
+        data["Wild_type"] = [wild_x, wild_y, wild_labels]
+        for mutant in one_r_mutated:
+            with open(join(work_dir, mutant + ".csv"), 'r') as f:
+                f.readline()    # skip the initial line with labels
+                labels, y = [], []
+                for line in f:
+                    a = line.strip().split(',')
+                    # a goes as follows: model name, chain, index, one letter code, aggrescan score
+                    labels.append(("Chain %s" % a[1], a[2]+a[3]))
+                    y.append(float(a[-1]))
+            x = [i for i in range(len(y))]
+            data[mutant] = [x, y, labels]
+        _plot(data, work_dir, filename="%s_mutants" % mutant[1:])
+
+
+def _plot(data, work_dir, filename):
+    params()
+    fig = plt.figure(figsize=(10, 6.6))
+    plt.ylabel("Score")
+    plt.axhline(linewidth=1, color='0.45', linestyle='--')
+    plt.title("A3D mutations profile")
+    plt.grid(alpha=0.5, color='0.9', linewidth=1, linestyle='--')
+    for key, value in data.iteritems():
+        x, y, labels = value
+        plt.plot(x, y, label=key, linewidth=1.5, alpha=0.75, marker='o', mec='None')
+    plt.xticks(x[1::10], labels[1::10], rotation=35, fontsize='small')
+    logger.log_file(module_name=_name, msg="Saving auto mutation plots to %s (svg and png)" % filename)
+    plt.legend(bbox_to_anchor=(1.05, 1), loc=2, borderaxespad=0.)
+    plt.savefig(os.path.join(work_dir, filename + ".png"), format="png",  bbox_inches='tight')
+    plt.savefig(os.path.join(work_dir, filename + ".svg"), format="svg",  bbox_inches='tight')
+    plt.close()
+
+
 def append_scores(a3d="", in_pdb="", out_pdb="", work_dir=""):
     """
     Replaces the last field in pdb file with Aggrescan3D score
@@ -123,9 +189,9 @@ def append_scores(a3d="", in_pdb="", out_pdb="", work_dir=""):
     """
     rec = re.compile(r"^(.*),(.*),(.*),(.*),(.*)$", re.M)
     amino_a_dict ={'A': 'ALA', 'R': 'ARG','N': 'ASN','D': 'ASP','C': 'CYS','E': 'GLU',
-            'Q': 'GLN','G': 'GLY','H': 'HIS','I': 'ILE','L': 'LEU','K': 'LYS',
-            'M': 'MET','F': 'PHE','P': 'PRO','S': 'SER','T':'THR','W': 'TRP',
-            'Y': 'TYR', 'V': 'VAL','X': 'UNK'}
+                   'Q': 'GLN','G': 'GLY','H': 'HIS','I': 'ILE','L': 'LEU','K': 'LYS',
+                   'M': 'MET','F': 'PHE','P': 'PRO','S': 'SER','T':'THR','W': 'TRP',
+                   'Y': 'TYR', 'V': 'VAL','X': 'UNK'}
 
     with open(a3d, "r") as agg_out_fh, open(in_pdb, "r") as p:
         block = p.read()

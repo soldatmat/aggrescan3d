@@ -18,7 +18,7 @@ aa_dict_F = {'A': 'alanine', 'R': 'arginine', 'N': 'asparagine',
              'Y': 'tyrosine', 'V': 'valine', 'X': 'unknown'}
 
 
-def create_mut_plot(data_dir):
+def create_mut_plot(data_dir, save_plot=False):
     # This will read a mutant list that is already available to the calling jscript, dunno if its worth to pass it tho
     mutants = [""]      # The first is a fake - it will read the base simulation result and name it Base
     max_mutants, counter = 12, 0  # This is also used somewhere else so maybe should unify it
@@ -43,7 +43,7 @@ def create_mut_plot(data_dir):
                                                 # (Base csv is named A3D.csv)
         with open(join(data_dir, mutant + ".csv"), 'r') as f:
             if mutant == "A3D":     # Following the weird convention to get the Base case first with the name Base
-                mutant = "Base"
+                mutant = "Wild type"
             f.readline()    # skip the initial line with labels
             for line in f:
                 a = line.strip().split(',')
@@ -97,7 +97,11 @@ def create_mut_plot(data_dir):
     legend = Legend(items=legend_items, click_policy="hide")
     p.add_layout(legend, "left")
     script, div = components(p)
-    return script, div
+    if save_plot:       # Will not be used for now, could be used by the main program but importing this would be bad
+                        # (Due to how the server is started, it would start it on import # TODO provide download button
+        save(p, filename="Automated_mutations", title="Mutation analysis")
+    else:
+        return script, div
 
 
 def create_plot(csv_address, model):

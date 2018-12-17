@@ -131,7 +131,7 @@ def foldx_validator(form, field):
         req_file = os.path.join(foldx_path, 'rotabase.txt')
         if not os.path.isfile(req_file):
             raise ValidationError("Trying to run Stability calculations without a proper FoldX path specified."
-                                  " (%s missing rotabase.txt file" % foldx_path)
+                                  " (%s missing rotabase.txt file)" % foldx_path)
 
 
 def foldx_and_m_validator(form, field):

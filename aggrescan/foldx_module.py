@@ -54,6 +54,7 @@ class FoldxWrap:
         if not skip_min:
             self._run_foldx(cmd=fold_cmd, msg="Starting FoldX energy minimalization", outfile="finalRepair.out")
         else:
+            # since the job is ran on output from parent this "input" should be the output of the parent process
             shutil.move("input.pdb", "input_Repair.pdb")    # Pretend it was ran
         if cleanup:
             try:

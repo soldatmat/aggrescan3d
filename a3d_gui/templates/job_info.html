@@ -155,6 +155,18 @@
                  {% endif %}
             </td>
         </tr>
+        <tr>
+            <td><strong>Automated mutations</strong></td>
+                <td>
+                    {% if  info['auto_mutation_used'] %}
+                        Yes
+                     {% else %}
+                        No
+                     {% endif %}
+                </td>
+        </tr>
+
+
     {% if info['mutate']==1 %}
         <tr>
             <td><strong>
@@ -352,7 +364,7 @@
                 <button class="btn btn-info" id="show_labels_1" onclick="showLabels(1)"><i class="fa fa-eye"></i>Show labels</button>
         </td></tr>
                 <tr>       <td><div class="dropdown">
-                      <button class="btn btn-drop" id="delete_labels_1" onclick="showOptions('1')"><i class="fa fa-remove"></i>Delete label(s)</button>
+                      <button class="btn btn-drop" id="delete_labels_1" onclick="showOptions('1')"><i class="fa fa-remove"></i> Delete label(s)</button>
                                   <div id="dropdown_1" class="dropdown-content">
                                   </div>
                             </div></td></tr>
@@ -512,7 +524,7 @@
 
                         <td>
                             <h5><strong>Mutant</strong></h5>
-                            <span data-toggle="tooltip" rel='tooltip' data-placement="right" title="Mutaion code: new residue, old residue, residue ID, chain ID"><i class="fa fa-info-circle"></i></span>
+                            <span data-toggle="tooltip" rel='tooltip' data-placement="right" title="Mutaion code: old residue, new residue , residue ID, chain ID"><i class="fa fa-info-circle"></i></span>
                         </td>
                         <td>
                             <h5><strong>Energetic effect</strong></h5>

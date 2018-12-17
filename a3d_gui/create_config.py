@@ -124,6 +124,7 @@ def prepare_data(jid):
     project_info['mutate'] = system_info['mutate']
     project_info['mutt_energy_diff'] = system_info['mutt_energy_diff']
     project_info['auto_mutation'] = False
+    project_info['auto_mutation_used'] = system_info['auto_mutation']
     project_info['autom_data'] = {'dummy': 'dummy'}
     if system_info['dynamic'] == 1:
         project_info['dynamic'] = True

@@ -4,14 +4,16 @@ import multiprocessing as mp
 from subprocess import Popen, PIPE
 from collections import OrderedDict
 from os.path import join, isfile
+from postProcessing import make_auto_mut_plot
 import os
 import re
 import shutil
 import logger
 
 _name = "Auto_mut"
+
 # Define some variables that dictate how some properties of this - maybe they get to be parameters in the future
-_score_threshold = 0.2  # How high an A3D score has to be for the residue to be considered for mutation
+_score_threshold = -0.2  # How high an A3D score has to be for the residue to be considered for mutation
 _energy_threshold = 0.0   # When a mutation is considered "good"
 _score_diff_threshold = 5  # When a mutation is considered to increase solubility  +5 should accept all while 0 would
                            # already be qutite restrictive
@@ -37,9 +39,17 @@ def run_auto_mutation(work_dir, options, foldx_loc, distance):
             pass
         return
     pool.map(_run_job, [(i, foldx_loc, work_dir, str(distance)) for i in mutations])
+
     _analyze_results(work_dir=work_dir, output_file="Mutations_summary.csv", mutation_list=mutations,
                      base_avg_score=avg_score)
     _cleanup(work_dir=work_dir, mutation_list=mutations)
+    try:
+        _plots(work_dir=work_dir)
+    except Exception as e:  # This is hopefully not needed but in case something happens the user will at least see a
+                            # message rather than a traceback
+        logger.critical(module_name=_name, msg="It seems that all the mutation attempts failed or some other unexpected"
+                                               " error arisen while trying to plot the automated mutations.")
+        raise
 
 
 def _mutation_list(work_dir, excluded_list, n_mutations):
@@ -48,7 +58,8 @@ def _mutation_list(work_dir, excluded_list, n_mutations):
     mutation_list = []
     counter = 0
     for residue, value in scores.items():
-        if value > _score_threshold and residue[1:] not in excluded_list and residue[0] not in _target_mutations:
+        if value > _score_threshold and residue[1:] not in excluded_list and residue[0] not in _target_mutations \
+                and value != 0:
             mutation_list.extend(["%s%s%s" % (residue[0], i, residue[1:]) for i in _target_mutations])
             logger.info(module_name=_name, msg="Residue number %s from chain %s and a score of %.3f (%s) selected "
                                                "for automated muatation" % (residue[1:-1], residue[-1], value,
@@ -151,6 +162,10 @@ def _cleanup(work_dir, mutation_list):
                             "This is unexpected and if you require further assistance please contact us or leave a bug "
                             "report on our bitbucket at "
                             "https://bitbucket.org/lcbio/aggrescan3d/issues?status=new&status=open")
+
+
+def _plots(work_dir):
+    make_auto_mut_plot(work_dir)
 
 
 # This is a copy from somewhere else, maybe should put it somewhere for imports

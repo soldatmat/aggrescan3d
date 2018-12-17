@@ -149,6 +149,7 @@ class Job:
         return mutation
 
     def check_auto_mut(self, pdb_obj=None):
+        print self.auto_mutation
         if len(self.auto_mutation) > 2:
             chain_numbering = pdb_obj.getChainIdxResname()
             t = json.loads(chain_numbering)
@@ -166,14 +167,14 @@ class Job:
                             break
                 except KeyError:
                     logger.warning(module_name="Auto_mut", msg="Attempted to exclude a residue that probably"
-                                                               "doesn't exist." % json.dumps(row))
+                                                               "doesn't exist. (%s)" % json.dumps(row))
                     logger.info(module_name="Auto_mut", msg="Available chains: %s" % t.keys())
 
                 if not found:
                     logger.warning(module_name="Auto_mut", msg="Couldn't find the residue number %s in chain %s to exclude from "
                                                                "auto mutation" % (oi, ch))
             if counted == 0:
-                raise logger.critical(msg="Residues to exclude from automated mutations provided but none "
+                logger.critical(msg="Residues to exclude from automated mutations provided but none "
                                             "could be found in the pdb file.",
                                             module_name="Auto_mut")
             # Parse it into "mutation syntax" for easier comparisons later on
