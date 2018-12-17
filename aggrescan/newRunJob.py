@@ -15,6 +15,7 @@ from dynamic_module import run_cabs
 from foldx_module import FoldxWrap as fold
 from glob import glob
 from optparser import save_config_file
+from auto_mutation import run_auto_mutation
 
 __all__ = ["Job"]
 _name = "runJob"
@@ -22,6 +23,8 @@ _name = "runJob"
 
 '''
 Note to future self:
+The Job atributes are kinda global variables here they  
+
 Pdb files fate during simulation is as follows:
 original_input.pdb is kept during all the simulation and then renamed as input.pdb 
 input.pdb is the foldx result at each simulation stage, and is the "current" file
@@ -39,17 +42,20 @@ class Job:
         self.config = config
         if exists(self.work_dir):
             if not isdir(self.work_dir):
-                raise logger.AggrescanError('Selected working directory: %s already exists and is not a directory. Quitting.' % self.work_dir,
+                raise logger.AggrescanError('Selected working directory: %s already exists and is not a directory. '
+                                            'Quitting.' % self.work_dir,
                                             module_name=_name,
                                             work_dir_error=True)
             if self.overwrite and isfile(join(self.work_dir, "output.pdb")):
                 raise logger.AggrescanError("The --overwrite options was seen. "
-                                            "\nStopping the program to avoid overwriting files (workdir exists and contains output.pdb).",
+                                            "\nStopping the program to avoid overwriting files "
+                                            "(workdir exists and contains output.pdb).",
                                             module_name=_name,
                                             work_dir_error=True)
             else:
                 logger.warning(module_name=_name,
-                               msg='Working directory already exists (possibly overwriting previous results -ow to prevent this behavior)')
+                               msg='Working directory already exists (possibly overwriting previous results -ow '
+                                   'to prevent this behavior)')
         else:
             try:
                 os.makedirs(self.work_dir)
@@ -63,10 +69,11 @@ class Job:
             pass
         if self.foldx:
             self.foldx_handler = fold(foldx_dir=self.foldx, work_dir=self.work_dir,
-                                      script_dir=resource_filename("aggrescan", "data"))
+                                      script_dir=resource_filename("aggrescan", "data"),
+                                      skip_minimization=self.subprocess)
         save_config_file(config=config, work_dir=self.work_dir)
 
-    def runJob(self):
+    def run_job(self):
         logger.info(module_name=_name, msg='Starting aggrescan3d job on: %s with %s chain(s) selected' %
                                            (self.protein, self.chain or "all"))
         logger.info(module_name=_name, msg="Creating pdb object from: %s" % self.protein)
@@ -76,11 +83,11 @@ class Job:
         pdbObj.savePdbFile(path=join(self.tmp_dir, "input.pdb"))
         if self.mutate:
             if self.foldx:
-                mutation = self.findMutations(pdb_obj=pdbObj)
+                mutation = self.find_mutations(pdb_obj=pdbObj)
                 self.foldx_handler.build_mutant(working_dir=self.tmp_dir, mutation_list=mutation)
             else:
-                raise logger.AggrescanError("FoldX required for mutation analysis. To run aggrescan on a mutant without FoldX"
-                                            " provide a mutant pdb file and run Aggrescan3D on it.",
+                raise logger.AggrescanError("FoldX required for mutation analysis. To run aggrescan on a mutant without"
+                                            " FoldX provide a mutant pdb file and run Aggrescan3D on it.",
                                             module_name=_name)
 
         if self.foldx:
@@ -97,14 +104,18 @@ class Job:
             shutil.move(join(self.work_dir, "folded.pdb"), join(self.tmp_dir, "folded.pdb"))
         analyze(config=self.config, target="folded.pdb", working_dir=self.tmp_dir, agg_work_dir=self.work_dir)
         if self.movie:
-            self.createMovie()
+            self.create_movie()
         self.post_processing(work_dir=self.tmp_dir, final=True, model_name="folded")
         self.cleanup()
+        if self.auto_mutation:
+            self.check_auto_mut(pdb_obj=pdbObj)     # This will also modify the auto_mutation excluded part slightly
+            run_auto_mutation(work_dir=self.work_dir, options=self.auto_mutation,
+                              foldx_loc=self.foldx, distance=self.distance)
 
-    def post_processing(self, work_dir="", final=True, model_name="folded"):
+    def post_processing(self, work_dir="", final=True, model_name="folded"):    # TODO remove this function?
         prepare_output(work_dir=work_dir, final=final, model_name=model_name)
 
-    def findMutations(self, pdb_obj=None):
+    def find_mutations(self, pdb_obj=None):
         chain_numbering = pdb_obj.getChainIdxResname()
         t = json.loads(chain_numbering)
         to_mutate = []
@@ -122,18 +133,53 @@ class Job:
                         found = True
                         break
             except KeyError:
-                logger.warning(module_name=_name, msg="Mutation %s likely tried to mutate a chain that doesn't exist." %json.dumps(row))
+                logger.warning(module_name=_name, msg="Mutation %s likely tried to mutate a chain "
+                                                      "that doesn't exist." % json.dumps(row))
                 logger.info(module_name=_name, msg="Available chains: %s" % t.keys())
 
             if not found:
                 logger.warning(module_name=_name, msg="Could not find the requested mutation: %s" % json.dumps(row))
         if len(to_mutate) == 0:
-            raise logger.AggrescanError("Mutations table provided but its parsing failed. Most likely all the provided mutations "
-                                        "were incorrect (referring to non existing residues, numbering errors, etc.)",
+            raise logger.AggrescanError("Mutations table provided but its parsing failed. "
+                                        "Most likely all the provided mutations were incorrect "
+                                        "(referring to non existing residues, numbering errors, etc.)",
                                         module_name=_name)
         mutation = ",".join(to_mutate).strip() + ";"
         logger.debug(module_name=_name, msg="Mutation list: %s" % mutation)
         return mutation
+
+    def check_auto_mut(self, pdb_obj=None):
+        print self.auto_mutation
+        if len(self.auto_mutation) > 2:
+            chain_numbering = pdb_obj.getChainIdxResname()
+            t = json.loads(chain_numbering)
+            counted = 0
+            for row in self.auto_mutation[2]:
+                oi = str(row['idx'])
+                ch = str(row['chain'])
+                found = False
+                try:
+                    for r in t[ch]:
+                        if r['chain'] == ch \
+                                and r['residx'] == oi:
+                            found = True
+                            counted += 1
+                            break
+                except KeyError:
+                    logger.warning(module_name="Auto_mut", msg="Attempted to exclude a residue that probably"
+                                                               "doesn't exist. (%s)" % json.dumps(row))
+                    logger.info(module_name="Auto_mut", msg="Available chains: %s" % t.keys())
+
+                if not found:
+                    logger.warning(module_name="Auto_mut", msg="Couldn't find the residue number %s in chain %s to exclude from "
+                                                               "auto mutation" % (oi, ch))
+            if counted == 0:
+                logger.critical(msg="Residues to exclude from automated mutations provided but none "
+                                            "could be found in the pdb file.",
+                                            module_name="Auto_mut")
+            # Parse it into "mutation syntax" for easier comparisons later on
+            self.auto_mutation = list(self.auto_mutation)
+            self.auto_mutation[2] = [i['idx'] + i["chain"] for i in self.auto_mutation[2]]
 
     def cleanup(self):
         """Move output from the temporary directory to work directory before the former is deleted"""
@@ -146,8 +192,11 @@ class Job:
             for f in glob("*%s" % ext):
                 shutil.move(f, join(self.work_dir, f))
 
-    def createMovie(self):
-        """First uses paintit.py to create movie frame png, then run avconv to create a movie"""
+    def create_movie(self):
+        """
+        First uses paintit.py to create movie frame png, then run avconv to create a movie
+        This is a legacy function while it should work it's no longer really relevant or updated/tested
+        """
         os.chdir(self.tmp_dir)
         pymCmd = "pymol -qc %s -- s input.pdb input_output ." % resource_filename("aggrescan", join("data", "paintit.py"))
         logger.debug(module_name="pyMol", msg="Pymol ran with: %s" % pymCmd)
@@ -165,14 +214,17 @@ class Job:
 
         self.movie = self.movie.strip()
         if self.movie == "mp4":
-            av_cmd = 'avconv  -r 8 -i mov%05d.png  -vcodec libx264 -pix_fmt yuv420p -profile:v baseline -preset slower -crf 18 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.mp4'
+            av_cmd = 'avconv  -r 8 -i mov%05d.png  -vcodec libx264 -pix_fmt yuv420p -profile:v baseline ' \
+                     '-preset slower -crf 18 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.mp4'
             logger.info(module_name="Movie",msg="Creting movie with %s format" % self.movie)
         elif self.movie == "webm":
-            av_cmd = 'avconv  -r 8 -i mov%05d.png -c:v libvpx -c:a libvorbis -pix_fmt yuv420p -b:v 2M -crf 5 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.webm'
+            av_cmd = 'avconv  -r 8 -i mov%05d.png -c:v libvpx -c:a libvorbis -pix_fmt yuv420p ' \
+                     '-b:v 2M -crf 5 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.webm'
             logger.info(module_name="Movie",msg="Creting movie with %s format" % self.movie)
         else:
             logger.warning(module_name="Movie",msg="Wrong movie format specified: %s Using webm instead." % self.movie)
-            av_cmd = 'avconv  -r 8 -i mov%05d.png -c:v libvpx -c:a libvorbis -pix_fmt yuv420p -b:v 2M -crf 5 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.webm'
+            av_cmd = 'avconv  -r 8 -i mov%05d.png -c:v libvpx -c:a libvorbis -pix_fmt yuv420p ' \
+                     '-b:v 2M -crf 5 -vf "scale=trunc(in_w/2)*2:trunc(in_h/2)*2" clip.webm'
             self.movie = "webm"
 
         try:
@@ -191,7 +243,8 @@ class Job:
             logger.debug(module_name="Avconv", msg="Exception caught: %s" % e)
 
         except IOError as e2:
-            logger.critical(module_name="Avconv", msg="Couldn't move the clip to working directory. Movie creation likely failed")
+            logger.critical(module_name="Avconv", msg="Couldn't move the clip to working directory. "
+                                                      "Movie creation likely failed")
             logger.debug(module_name="Avconv", msg="Exception caught: %s" % e2)
 
         finally:

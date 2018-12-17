@@ -4,7 +4,7 @@
 
 import json
 import shutil
-
+import sqlite3
 from flask import render_template, url_for, request, flash, redirect, jsonify, g, abort, Response
 
 from flask_wtf import Form
@@ -59,6 +59,10 @@ class MyForm(Form):
                           choices=[('1', 'Yes'), ('0', 'No')],
                           validators=[foldx_and_m_validator],
                           default='0')
+    auto_mutation = RadioField('Enhance protein solubility',
+                               choices=[('1', 'Yes'), ('0', 'No')],
+                               validators=[auto_mut_validator],
+                               default='0')
     dynamic = RadioField("Dynamic mode",
                          choices=[('1', 'Yes'), ('0', 'No')], default='0')
     distance = RadioField('Distance of aggregation analysis: ',
@@ -147,6 +151,16 @@ def mutate(jid):
                            jid=jid, aa_dict=aa_t)
 
 
+@app.route('/auto_mutate/<jid>', methods=['GET', 'POST'])
+def auto_mutate(jid):
+    q = query_db("SELECT chain_numbering FROM project_details \
+                  WHERE jid=?", [jid], one=True)
+    chains = json.loads(q['chain_numbering'])
+    aa_t = aminoacids()
+    return render_template('auto_mutate.html', sequence=chains,
+                           jid=jid, aa_dict=aa_t)
+
+
 @app.route('/_upmut2', methods=['GET', 'POST'])
 def up_remutation():
     if request.method == 'POST':
@@ -198,6 +212,30 @@ def up_mutation():
         return redirect(url_for('job_status', jid=jid))
 
 
+@app.route('/_upautomut', methods=['GET', 'POST'])
+def up_automutation():
+    if request.method == 'POST':
+        jid = request.form.get('jid', '')
+        n_mutated = request.form.get('n_mutated', '')
+        n_cores = request.form.get('n_cores', '')
+
+        automut = "%s %s " % (n_mutated, n_cores) + " ".join(request.form.getlist('toreplace[]'))
+        details = query_db("SELECT project_name, working_dir FROM user_queue WHERE \
+                jid=?", [jid], one=True)
+        proname = details['project_name'] + " (automated mutations)"
+        query_db("UPDATE user_queue SET status='running', \
+                project_name=? WHERE jid=?", [proname, jid], insert=True)
+        try:
+            query_db("UPDATE project_details SET auto_mutation=? WHERE jid=?", [automut, jid], insert=True)
+        except sqlite3.OperationalError: # Backwards compatibility when the column didn't exist
+            query_db("ALTER TABLE project_details ADD COLUMN auto_mutation TEXT", insert=True)
+            query_db("UPDATE project_details SET auto_mutation=? WHERE jid=?", [automut, jid], insert=True)
+        generate_config(jid)
+        pid = run_job(details['working_dir'])
+        query_db("UPDATE user_queue SET pid=? WHERE jid=?", [pid, jid], insert=True)
+        return redirect(url_for('job_status', jid=jid))
+
+
 @app.route('/_check_status/<jid>', methods=['GET'])
 def get_job_status(jid):
     response = {}
@@ -223,6 +261,8 @@ def index_page():
             jid, work_dir = add_init_data_to_db(form)
             if form.mutation.data == '1':
                 return redirect(url_for('mutate', jid=jid))
+            elif form.auto_mutation.data == '1':
+                return redirect(url_for("auto_mutate", jid=jid))
             else:
                 generate_config(jid)
                 pid = run_job(work_dir)

@@ -28,11 +28,12 @@ def create_new_database(new_database):
                      started DATETIME DEFAULT CURRENT_TIMESTAMP, pid INTEGER)''')
         c.execute('''CREATE TABLE project_details (jid TEXT, chains TEXT,
                      chain_sequence TEXT, chain_numbering TEXT, dynamic INTEGER, mutate INTEGER, 
-                     distance INTEGER, mutation TEXT, foldx INTEGER, mutt_energy_diff REAL)''')
+                     distance INTEGER, mutation TEXT, foldx INTEGER, mutt_energy_diff REAL,
+                     auto_mutation TEXT)''')
         c.execute('''CREATE TABLE pictures (jid TEXT, filename TEXT, type TEXT, model TEXT)''')
         c.execute('''CREATE TABLE system_data (id INTEGER PRIMARY KEY, foldx_path TEXT)''')
         foldx_loc = raw_input("Please provide a location for your FoldX installation if you have one "
-                              "(Or just press Enter this can be done later on)\n")
+                              "(or just press Enter this can be done later on)\n")
         conn.commit()
         # If the db didn't exist maybe the user wants to input the foldx location?
         try:
@@ -102,7 +103,7 @@ def add_job_to_db():
         if "work_dir :" in line:
             project_work_dir = line.split(":")[1].strip()
     try:
-        options, mutation = reverse_config(join(project_work_dir, "config.ini"))    # relies on ag3d automatic saving of parsed config
+        options, mutation = reverse_config(join(project_work_dir, "config.ini"))    # relies on A3D automatic saving of parsed config
     except UnboundLocalError:
         return Response("This file doesn't contain a working dir field which is necessary. "
                         "Please select a valid config.ini file.",
@@ -116,12 +117,13 @@ def add_job_to_db():
     mutate = 1 if mutation else 0
     dynamic = 1 if options['dynamic'] else 0
     foldx = 1 if options['foldx'] else 0
+    auto_mutation = options['auto_mutation']
     query_db("INSERT INTO user_queue (jid, project_name, working_dir, pid)\
             VALUES(?,?,?,?)",
              [jid, project_name, project_work_dir, -100], insert=True)  # -100 should never be a valid pid
-    query_db("INSERT INTO project_details (jid, dynamic, mutate, distance, foldx) \
-             VALUES(?,?,?,?,?)",
-             [jid, dynamic, mutate, options['distance'],  foldx], insert=True)
+    query_db("INSERT INTO project_details (jid, dynamic, mutate, distance, foldx, auto_mutation) \
+             VALUES(?,?,?,?,?,?)",
+             [jid, dynamic, mutate, options['distance'],  foldx, auto_mutation], insert=True)
     try:
         with open(get_filepath(jid, "input.pdb"), 'r') as f:
             p = PdbParser(f, options['chain'])

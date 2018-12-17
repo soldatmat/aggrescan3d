@@ -131,7 +131,7 @@ def foldx_validator(form, field):
         req_file = os.path.join(foldx_path, 'rotabase.txt')
         if not os.path.isfile(req_file):
             raise ValidationError("Trying to run Stability calculations without a proper FoldX path specified."
-                                  " (%s missing rotabase.txt file" % foldx_path)
+                                  " (%s missing rotabase.txt file)" % foldx_path)
 
 
 def foldx_and_m_validator(form, field):
@@ -145,3 +145,10 @@ def single_chain_validator(form, field):
         raise ValidationError("Only letters and whitespaces are allowed in the chain field. You entered: %s" % field.data)
     elif len(field.data.replace(" ", "")) > 1:
         raise ValidationError("Please select a single chain")
+
+
+def auto_mut_validator(form, field):
+    if field.data == "1" and form.foldx.data != "1":
+        raise ValidationError("Please select the Stability calculations option if you wish to use mutation options.")
+    if field.data == "1" and form.dynamic.data == "1":
+        raise ValidationError("Automatic mutations do not support the dynamic module. Please select either of those")

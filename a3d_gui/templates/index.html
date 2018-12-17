@@ -102,6 +102,8 @@
                          <td class='hyphenate' style="padding:5px">
                          <p style="color:#ff0000"><strong>News on Aggrescan3D development:</strong></p>
                            <ul>
+                 <li class="tabtxt">Automated mutations are here! Analyze potential mutations on your proteins with just a few clicks.
+                 Read more <a href="https://bitbucket.org/lcbio/aggrescan3d/wiki/Home#markdown-header-11-automated-mutation-workflow"> on our wiki.</a></li>
 			     <li class="tabtxt">Dynamic mode of Aggrescan3D has been extended to support multichain proteins and proteins longer than 400 AA </li>
 		             <li class="tabtxt">The standalone app is now in testing phase. Please report any bugs or issues on our
                          <a href="https://bitbucket.org/lcbio/aggrescan3d/issues?status=new&status=open"> bitbucket repository</a></li>
@@ -189,6 +191,7 @@
         {{render_radio_field(form.dynamic, help='If <strong>Yes</strong>, A3D will take into account the flexibility of an input structure. If <strong>No</strong>, A3D will perform analysis on a static input structure.')}}
         {{render_radio_field(form.mutation, help='Mutate your input protein, mutation options will be provided in the next step.')}}
         {{render_radio_field(form.distance, help='Select the radius (R) of the sphere used in the analysis')}}
+        {{render_radio_field(form.auto_mutation, help='Automatically select mutation targets and mutate them into several amino acids..')}}
         {{form.jid}}
         {{form.csrf_token()}}
 

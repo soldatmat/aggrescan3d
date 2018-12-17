@@ -1,4 +1,6 @@
 #!/usr/bin/env python
+# -*- coding: utf-8 -*-
+
 from setuptools import setup
 import os
 import sys
@@ -24,7 +26,7 @@ while all_files:
 
 setup(
     name='Aggrescan3D',
-    version='0.9.15',
+    version='1.0.0',
     packages=['aggrescan', 'a3d_gui'],
     url='https://bitbucket.org/lcbio/aggrescan3d',
     license='free for non-commercial users',
