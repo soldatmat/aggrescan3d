@@ -157,7 +157,7 @@ def make_auto_mut_plot(work_dir=""):
                     y.append(float(a[-1]))
             x = [i for i in range(len(y))]
             data[mutant] = [x, y, labels]
-        _plot(data, work_dir, filename="%s_mutants" % mutant[1:])
+        _plot(data, work_dir, filename="%s_mutants" % mutant[2:])
 
 
 def _plot(data, work_dir, filename):

@@ -140,7 +140,7 @@ def _analyze_results(work_dir, output_file, mutation_list, base_avg_score):
                                                  _aa_dict_F[mutation[1]], mutation_energy, avg_score - base_avg_score))
     data = OrderedDict(sorted(data.items(), key=lambda x: x[1][0]))   # sort by mutation energy
     with open(os.path.join(work_dir, output_file), "w") as f:
-        f.write("%-12s%-12s%-12s%-12s\n" % ("Mutation", "EnergyDiff", "AvgScore", "AvgScoreDiff"))
+        f.write("%s,%s,%s,%s\n" % ("Mutation", "EnergyDiff", "AvgScore", "AvgScoreDiff"))
         for mutation, values in data.items():
             f.write("%s,%.4f,%.4f,%.4f\n" % (mutation, values[0], values[1], values[2]))
     return unnecessary_results
