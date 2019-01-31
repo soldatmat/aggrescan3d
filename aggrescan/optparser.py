@@ -415,8 +415,19 @@ def _handle_foldx(user_input):
     if user_input == "argument_not_used":    # The option was never selected
         return ""
     if user_input is not None:  # A path is actually provided
-        with open(join(resource_filename("aggrescan", "data"), "foldx_dir.txt"), 'w') as f:
-            f.write(user_input)
+        try:
+            with open(join(resource_filename("aggrescan", "data"), "foldx_dir.txt"), 'w') as f:
+                f.write(user_input)
+        except IOError as e:
+            if "Permission denied" in str(e):
+                try:
+                    with open(join(resource_filename("aggrescan", "data"), "foldx_dir.txt"), 'r') as f:
+                        user_input = f.read().strip()
+                except IOError:
+                    raise logger.InputError(
+                        "--foldx option used but no path has been specified. If you've never used the option "
+                        "you need to privde a path to FoldX directory. It can be ommited in subsequent runs "
+                        "as it will be saved in program's data")
     else:
         if not isfile(join(resource_filename("aggrescan", "data"), "foldx_dir.txt")):
             raise logger.InputError("--foldx option used but no path has been specified. If you've never used the option "
