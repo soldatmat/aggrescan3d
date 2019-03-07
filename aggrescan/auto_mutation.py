@@ -26,7 +26,7 @@ _target_mutations = ["E", "K", "D", "R"]  # Glutamic acid, lysine,  aspartic aci
 # The one that comes from A3D file comes as < Old residue><Residue number><Chain ID>
 
 
-def run_auto_mutation(work_dir, options, foldx_loc, distance):
+def run_auto_mutation(work_dir, options, foldx_loc, distance, ph):
     n_mutations = options[0]
     n_processes = options[1]
     to_exclude = []     # Not to worry about it even exists
@@ -38,7 +38,7 @@ def run_auto_mutation(work_dir, options, foldx_loc, distance):
         with open(join(work_dir, "Mutations_summary.csv"), "w") as f:   # leave an empty file for the server
             pass
         return
-    pool.map(_run_job, [(i, foldx_loc, work_dir, str(distance)) for i in mutations])
+    pool.map(_run_job, [(i, foldx_loc, work_dir, str(distance), ph) for i in mutations])
 
     _analyze_results(work_dir=work_dir, output_file="Mutations_summary.csv", mutation_list=mutations,
                      base_avg_score=avg_score)
@@ -100,10 +100,14 @@ def _run_job(args):
     Run a single A3D job with a specific mutation
     args go as follows: mutation code, FoldX location, main job's work dir, a3d distance argument
     """
-    mutation, foldx, work_dir, distance = args
+    mutation, foldx, work_dir, distance, ph = args
     os.chdir(work_dir)
-    cmd = ["aggrescan", "-i", "output.pdb", "-v", "4", "-w", mutation, "-m", mutation, "-f", foldx,
-           "--subprocess", "--distance", distance]
+    if ph:
+        cmd = ["aggrescan", "-i", "output.pdb", "-v", "4", "-w", mutation, "-m", mutation, "-f", foldx,
+               "--subprocess", "--distance", distance]
+    else:
+        cmd = ["aggrescan", "-i", "output.pdb", "-v", "4", "-w", mutation, "-m", mutation, "-f", foldx,
+               "--subprocess", "--distance", distance, "-ph", ph]
     logger.info(module_name=_name, msg="Mutating residue number %s from chain %s (%s) into %s "
                                        " " % (mutation[2:-1], mutation[-1], _aa_dict_F[mutation[0]],
                                               _aa_dict_F[mutation[1]]))  # converting letters into full names

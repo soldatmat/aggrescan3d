@@ -48,9 +48,9 @@ def get_scores(out_file):
 
     chains = set([i[1] for i in data])
     chains.add("All")
-    dat = {}
-    scores = {}
-    stats = {}
+    dat = OrderedDict()
+    scores = OrderedDict()
+    stats = OrderedDict()
     resNumber = 1
     for chain_id in chains:
         dat[chain_id] = []
@@ -66,6 +66,8 @@ def get_scores(out_file):
         scores["All"].append(aggScore)
         if abs(aggScore) > 1e-10:  # Skip residues with 0 score
             dat[chain].append((resNumber, aggScore, label))
+        dat["All"].append((resNumber, aggScore, label))
+
         resNumber += 1
 
     for chain in chains:
@@ -216,7 +218,7 @@ def save_stats(data="", work_dir="", output="statistics"):
     logger.to_file(filename=os.path.join(work_dir, output), content=data)
 
 
-def prepare_output(work_dir="", final=True, model_name="", scores_to_pdb=False):
+def prepare_output(work_dir="", final=True, model_name="", scores_to_pdb=False, get_data=False):
     """
     Calls make_plots, save_stats and append_scores, see details there
     :param work_dir: Working dir of Aggrescan3D run
@@ -235,4 +237,6 @@ def prepare_output(work_dir="", final=True, model_name="", scores_to_pdb=False):
         make_plots(data=data, work_dir=work_dir)
         append_scores(a3d=os.path.join(work_dir, "A3D.csv"), in_pdb=os.path.join(work_dir, "folded.pdb"),
                       out_pdb=os.path.join(work_dir, "output.pdb"), work_dir=work_dir)
+    if get_data:
+        return data, stats
     return stats

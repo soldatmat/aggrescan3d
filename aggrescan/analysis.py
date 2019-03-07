@@ -35,7 +35,8 @@ def _run_aggrescan(target, working_dir, config):
     logger.info(module_name=_name, msg="Starting Aggrescan3D on %s" % target.split("/")[-1])
     logger.debug(module_name=_name, msg="Running Aggrescan3D program on %s" % abspath(target))
     matrix_dir = resource_filename('aggrescan', join("data", "matrices", "aggrescan.mat"))
-    out = run_aggrescan_3d(target, matrix_dir, config["distance"], working_dir, naccess=config["naccess"])
+    out = run_aggrescan_3d(target, matrix_dir, config["distance"], working_dir, naccess=config["naccess"],
+                           ph=config['ph'])
     logger.to_file(filename=join(config["tmp_dir"], "input_output"), content=out, allow_err=False)
 
 

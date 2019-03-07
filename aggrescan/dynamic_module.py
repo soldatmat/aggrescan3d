@@ -60,11 +60,13 @@ def run_cabs(config, pdb_input="input.pdb"):
     top = ""
     max_avg = -100
     averages = {}
+    all_models_data = []
     for model in models:
         model_path = abspath(model)
         analyze(config=config, target=model_path, working_dir=real_models_dir, agg_work_dir=real_work_dir)
-        stats = prepare_output(work_dir=real_models_dir, final=False,
-                               model_name=model.split(".")[0], scores_to_pdb=True)
+        data, stats = prepare_output(work_dir=real_models_dir, final=False,
+                                     model_name=model.split(".")[0], scores_to_pdb=True, get_data=True)
+        all_models_data.append(data["All"])
         current_avg = stats["All"]["avg_value"]
         averages[model] = current_avg
         if current_avg > max_avg:
@@ -74,18 +76,52 @@ def run_cabs(config, pdb_input="input.pdb"):
         shutil.move(model, join(real_work_dir, "models", model))
     analyze(config=config, target=pdb_input, working_dir=real_models_dir, agg_work_dir=real_work_dir)
     stats = prepare_output(work_dir=real_models_dir, final=False,
-                           model_name=pdb_input.split(".")[0], scores_to_pdb=True)
+                           model_name=pdb_input.split(".")[0], scores_to_pdb=True, get_data=False)
     current_avg = stats["All"]["avg_value"]
     averages[pdb_input] = current_avg
     if current_avg > max_avg:
         top = pdb_input
+
+    shutil.copyfile(pdb_input, "CABS_average.pdb")  # Create a "fake" average model from input
+    with open("A3D.csv", 'r') as f:
+        a3d_file_backup = f.readlines()
+
     shutil.move("A3D.csv", join(real_work_dir, "stats", pdb_input.split(".")[0] + ".csv"))
-    shutil.move(pdb_input, join(real_work_dir, "models", pdb_input))
+    shutil.move(pdb_input, join(real_work_dir, "models", pdb_input))    # Move the actual input out
+
+    _create_avg_A3D(all_models_data, a3d_file_backup, real_models_dir)   # Create a "fake" A3D file that has averages of all CABS models for each residue
+    stats = prepare_output(work_dir=real_models_dir, final=False,
+                           model_name="CABS_average", scores_to_pdb=True, get_data=False)
+    shutil.move("CABS_average.pdb", join(real_work_dir, "models", "CABS_average.pdb"))  # Move the actual input out
+    shutil.move("A3D.csv", join(real_work_dir, "stats", "CABS_average" + ".csv"))
+    averages["CABS_average"] = stats["All"]["avg_value"]
     with open('averages', 'w') as avg:
         json.dump(_sort_dict(my_dict=averages), avg)
+
     os.chdir(real_work_dir)
     _cleanup_files(work_dir=real_work_dir, cabs_dir=real_cabs_dir, input_pdb=pdb_input, top=top, clean=True)
     superimpose(first_model="input.pdb", second_model="folded.pdb")
+
+
+def _create_avg_A3D(data, a3d_content, dir):
+    """Assuming the order is the same in data and a3d_content this should be the case as data is read from an A3D file"""
+    new_data = [0 for i in range(len(data[0]))]
+    for model in data:
+        for res_index in range(len(model)):
+            new_data[res_index] += model[res_index][1]
+    new_data = [i/len(data) for i in new_data]
+    with open(join(dir, "A3D.csv"), "w") as f:
+        counter = 0
+        first = True
+        for line in a3d_content:
+            if first is True:
+                f.write(line)
+            else:
+                parsed = line.split(",")
+                parsed[-1] = "%.4f\r\n" % new_data[counter]
+                newline = ",".join(parsed)
+                f.write(newline)
+                counter += 1
 
 
 def superimpose(first_model, second_model):

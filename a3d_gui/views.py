@@ -9,7 +9,7 @@ from flask import render_template, url_for, request, flash, redirect, jsonify, g
 
 from flask_wtf import Form
 from flask_wtf.file import FileField, FileAllowed
-from wtforms import StringField, BooleanField, HiddenField, RadioField
+from wtforms import StringField, BooleanField, HiddenField, RadioField, FloatField
 from wtforms.validators import Length, Email, optional, ValidationError
 
 from a3d_gui import app
@@ -69,6 +69,9 @@ class MyForm(Form):
                           choices=[('5', '5Å'.decode('utf-8')),
                                    ('10', '10Å'.decode('utf-8'))],
                           default='10')
+    ph = FloatField('pH',
+                    validators=[NumberRange(0.01, 14), optional()],
+                    description="Use a pH dependant scale")
 
 
 def add_init_data_to_db(form):
@@ -102,24 +105,28 @@ def add_init_data_to_db(form):
     dynamic = form.dynamic.data
     mutate = form.mutation.data
     foldx = form.foldx.data
+    ph = form.ph.data
     all_chains = chains or "".join(p.getChains())
+    try:    # Add the column for backwards compatibility
+        query_db("ALTER TABLE project_details ADD COLUMN ph DOUBLE DEFAULT NULL")
+    except:
+        pass
     if mutate == "1":
         query_db("INSERT INTO user_queue (jid, project_name, working_dir, status)\
-                VALUES(?,?,?,?)",
-                 [jid, name, dest_directory, 'mut_wait'], insert=True)
+                  VALUES(?,?,?,?)",
+                  [jid, name, dest_directory, 'mut_wait'], insert=True)
         query_db("INSERT INTO project_details (jid, chain_numbering, chain_sequence, \
-                 dynamic, mutate, distance, chains, foldx) \
-                 VALUES(?,?,?,?,?,?,?,?)",
-                 [jid, chain_numbering, input_seq, dynamic, mutate, distance, all_chains, foldx], insert=True)
+                  dynamic, mutate, distance, chains, foldx, ph) \
+                 VALUES(?,?,?,?,?,?,?,?,?)",
+                 [jid, chain_numbering, input_seq, dynamic, mutate, distance, all_chains, foldx, ph], insert=True)
     else:
         query_db("INSERT INTO user_queue (jid, project_name, working_dir, status)\
                 VALUES(?,?,?,?)",
                  [jid, name, dest_directory, 'running'], insert=True)
         query_db("INSERT INTO project_details (jid, chain_numbering, chain_sequence, \
-                 dynamic, mutate, distance, chains, foldx) \
-                 VALUES(?,?,?,?,?,?,?,?)",
-                 [jid, chain_numbering, input_seq, dynamic, mutate, distance, all_chains, foldx], insert=True)
-
+                 dynamic, mutate, distance, chains, foldx, ph) \
+                 VALUES(?,?,?,?,?,?,?,?,?)",
+                 [jid, chain_numbering, input_seq, dynamic, mutate, distance, all_chains, foldx, ph], insert=True)
     return jid, dest_directory
 
 

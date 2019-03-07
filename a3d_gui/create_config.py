@@ -27,11 +27,12 @@ def generate_config(jid):
     file_header = "# Generated for job: %s" % jid
     try:
         project_settings = query_db("SELECT dynamic, mutate, mutation, chains, \
-                   foldx, distance, auto_mutation FROM project_details WHERE jid=?", [jid], one=True)
-    except sqlite3.OperationalError:  # Backwards compatibility when the auto_mutation column didn't exist
+                   foldx, distance, auto_mutation, ph FROM project_details WHERE jid=?", [jid], one=True)
+    except sqlite3.OperationalError:  # Backwards compatibility when the auto_mutation and ph columns didn't exist
         query_db("ALTER TABLE project_details ADD COLUMN auto_mutation TEXT", insert=True)
+        query_db("ALTER TABLE project_details ADD COLUMN ph DOUBLE DEFAULT NULL", insert=True)
         project_settings = query_db("SELECT dynamic, mutate, mutation, chains, \
-                           foldx, distance, auto_mutation FROM project_details WHERE jid=?", [jid], one=True)
+                           foldx, distance, auto_mutation, ph FROM project_details WHERE jid=?", [jid], one=True)
 
     project_name = query_db("SELECT project_name FROM user_queue WHERE jid=?", [jid], one=True)
     with open(join(app.config['USERJOB_DIRECTORY'], jid, "config.ini"), 'w') as f:
@@ -49,6 +50,8 @@ def generate_config(jid):
             _write(f, "foldx = %s" % foldx_loc)
         if project_settings["dynamic"]:
             _write(f, "dynamic")
+        if project_settings['ph']:
+            _write(f, "ph = %s" % project_settings["ph"])
         if project_settings["auto_mutation"]:
             _write(f, "auto_mutation = %s" % project_settings["auto_mutation"])
         if project_settings["mutation"]:

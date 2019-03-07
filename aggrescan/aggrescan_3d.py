@@ -13,7 +13,7 @@ _name = "agg3D"
 
 
 class Residue:
-    def __init__(self, chain, resi, resn, coords, rsa, score_matrix):
+    def __init__(self, chain, resi, resn, coords, rsa, score_matrix, ph):
         if chain == ' ':
             self.chain = '-'
         else:
@@ -24,6 +24,32 @@ class Residue:
         self.score_matrix = score_matrix
         self.agg_sup = self.calc_res_agg_fin(rsa=rsa)
         self.agg_fin = 0
+        self.ph = ph
+        self.const_ph_scores = {
+            "A": 0.66,
+            "N": -0.84,
+            "C": 1.66,
+            "Q": -0.87,
+            "G": 0,
+            "I": 2.75,
+            "L": 1.77,
+            "M": 1.30,
+            "F": 3.99,
+            "P": 1.69,
+            "S": -0.99,
+            "T": 0.12,
+            "W": 3.29,
+            "Y": 1.33,
+            "V": 1.45
+        }
+
+        self.aa_data = {
+            'R': {'pKa': 12.5, "R": 0.857546950885663, "PN": 10 ** (-3.66), "PI": 10 ** (-7.38)},
+            'D': {'pKa': 3.5, "R": 0.622376926398327, "PN": 10 ** (-3.18), "PI": 10 ** (-8.54)},
+            'E': {'pKa': 4.2, 'R': 0.940369170156725, 'PN': 10 ** (-3.79), 'PI': 10 ** (-6.2)},
+            'H': {'pKa': 6.6, 'R': 0.812212007706225, 'PN': 10 ** (-4.67), 'PI': 10 ** (-5.97)},
+            'K': {'pKa': 10.5, 'R': 0.9093172437, 'PN': 10 ** (-2.19), 'PI': 10 ** (-6.81)},
+        }
 
     def __str__(self):
         return self.chain+self.resn
@@ -43,7 +69,25 @@ class Residue:
         else:
             if rsa > max_surf:
                 rsa = max_surf
-            return float(self.score_matrix[self.resn]) * 0.0599 * math.exp(0.0521 * rsa)
+            if not self.ph:
+                return float(self.score_matrix[self.resn]) * 0.0599 * math.exp(0.0521 * rsa)
+            else:
+                return self.calc_ph_score() * 0.0599 * math.exp(0.0521 * rsa)
+
+    def calc_ph_score(self):
+        correction_value = -3.13
+        try:
+            return self.const_ph_scores[self.resn]
+        except KeyError:
+            res_data = self.aa_data[self.resn]
+            term1, term2 = self.calc_terms(res_data)
+            corrected_1 = term1 * res_data['R']
+            return (corrected_1 - term2) - correction_value
+
+    def calc_terms(self, data):
+        first = math.log10(data['PN'] + (data['PI'] * 10 ** (abs(data['pKa'] - self.ph))))
+        second = math.log10(1 + 10 ** (abs(data['pKa'] - self.ph)))
+        return first, second
 
 
 class Protein:
@@ -175,7 +219,7 @@ def parse_matrix(filename=''):
     return matdict
 
 
-def parse_naccess(pdb_code, work_dir, score_matrix, max_dist):
+def parse_naccess(pdb_code, work_dir, score_matrix, max_dist, ph):
     """Parse the output of naccess into an object of class Protein"""
     with open(os.path.join(work_dir,pdb_code) + ".rsa", "r") as fh:
         rsa_dict = {line[3:8].strip() +  # resn
@@ -206,11 +250,12 @@ def parse_naccess(pdb_code, work_dir, score_matrix, max_dist):
                                                resn=my_resn,
                                                coords=(x, y, z),
                                                rsa=my_rsa,
-                                               score_matrix=score_matrix))
+                                               score_matrix=score_matrix,
+                                               ph=ph))
     return my_protein
 
 
-def parse_freesasa(pdb_code, work_dir, filename, score_matrix, max_dist):
+def parse_freesasa(pdb_code, work_dir, filename, score_matrix, max_dist, ph):
     my_protein = Protein(pdb_code=pdb_code, residues=[], out_dir=work_dir, max_dist=max_dist)
     residue_count = 0
     central_atom = 'CA'   # atom to be considered the center of the residue
@@ -230,7 +275,8 @@ def parse_freesasa(pdb_code, work_dir, filename, score_matrix, max_dist):
                                                    resn=my_resn,
                                                    coords=(x, y, z),
                                                    rsa=0,
-                                                   score_matrix=score_matrix))
+                                                   score_matrix=score_matrix,
+                                                   ph=ph))
             elif line.startswith("RES"):   # equivalent to naccess rsa file
                 this_id = line[8] + get_one_letter(line[3:8].strip()) + line[9:16].strip()
                 rsa = float(line[22:28].strip())
@@ -240,17 +286,20 @@ def parse_freesasa(pdb_code, work_dir, filename, score_matrix, max_dist):
     return my_protein
 
 
-def run(pdb_file='', mat_file='', max_dist='', work_dir='', naccess=False):
+def run(pdb_file='', mat_file='', max_dist='', work_dir='', naccess=False, ph=None):
     score_matrix = parse_matrix(filename=mat_file)
     pdb_code = pdb_file.split(".")[0]
     if naccess:
         my_protein = parse_naccess(pdb_code=pdb_code, work_dir=work_dir,
-                                   score_matrix=score_matrix, max_dist=max_dist)
+                                   score_matrix=score_matrix, max_dist=max_dist, ph=ph)
     else:
         my_protein = parse_freesasa(pdb_code=pdb_code, work_dir=work_dir,
-                                    filename="sasa.out", score_matrix=score_matrix, max_dist=max_dist)
+                                    filename="sasa.out", score_matrix=score_matrix, max_dist=max_dist, ph=ph)
     my_protein.calc_agg_fin()
     my_protein.out_csv()
     short_summary = my_protein.short_summary()+"\n"
     long_summary = my_protein.long_output()
     return short_summary + long_summary
+
+
+

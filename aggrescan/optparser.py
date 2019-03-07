@@ -29,7 +29,8 @@ _shorts = {
     'cabs': "cabs_dir",
     'cabs_config': 'cabs_config',
     'n_models': 'n_models',
-    'am': 'auto_mutation'
+    'am': 'auto_mutation',
+    'ph': 'ph'
 }
 
 
@@ -38,6 +39,17 @@ class ExtendAction(argparse.Action):
         items = getattr(namespace, self.dest) or []
         items.extend(values)
         setattr(namespace, self.dest, items)
+
+
+def ph_range(ph):
+    try:
+        ph_value = float(ph)
+    except ValueError:
+        raise argparse.ArgumentTypeError("pH should be provided as a non-zero number value")
+    if ph_value <= 0 or ph_value > 14:
+        raise argparse.ArgumentTypeError("pH should be take values between (0,14]")
+    else:
+        return ph_value
 
 
 def parse(options):
@@ -62,7 +74,6 @@ def parse(options):
     work_dir = abspath(read.work_dir)
     tmp_dir = join(work_dir, "tmp")
     new_mut = _parse_mut(read.mutate)
-
     if new_mut:
         mut.extend(new_mut)
     # Catch some of the unwanted option combinations here.
@@ -91,7 +102,8 @@ def parse(options):
         "cabs_config": cabs_config,
         "n_models": read.n_models,
         "tmp_dir": tmp_dir,
-        "subprocess": read.subprocess
+        "subprocess": read.subprocess,
+        "ph": read.ph
     }
     return options
 
@@ -335,6 +347,13 @@ def get_parser_object():
                         help="""Internal option but can be used by the user - this is used to signal that the run is 
                                 actually a subprocess of A3D's auto mutation procedure. Using this option means that no 
                                 energy minimization will be perfomed before creating a mutant.""")
+
+    parser.add_argument('--ph',
+                        '-ph',
+                        type=ph_range,
+                        metavar="(0-14]",
+                        help="""Use a different A3D scale that takes pH into account, which will change especially the values
+                        for acidic/base aminoacids. See our wiki for a more detailed explanation""")
 
     return parser
 

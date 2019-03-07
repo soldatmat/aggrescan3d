@@ -13,7 +13,6 @@ if platform.system() == "Windows":
     _bin_name = "foldx.exe"
 else:
     _bin_name = "foldx"
-# TODO once this is working again re-write given the fact that command line rather than files can be now used
 # TODO maybe exploit the new foldx options for a cleaner pipeline of the pdb files etc
 
 
@@ -23,13 +22,21 @@ class FoldxWrap:
     If the file is not present in scripts dir, the class will attempt to create it
     This class can be used to run energy minimization and mutant creation with foldx
     """
-    def __init__(self, foldx_dir="", script_dir="", work_dir="", skip_minimization=False):
+    def __init__(self, foldx_dir="", work_dir="", skip_minimization=False, ph=None):
         self.bin_dir = foldx_dir
-        self.script_dir = script_dir
-        self.fold_config = join(self.script_dir, "repairPDB.txt")
-        self.mut_fold_config = join(self.script_dir, "buildModel.txt")
         self.agg_work_dir = work_dir
         self.skip = skip_minimization
+        self.ph = ph if ph else 7.0
+        self.repair_cmd = [
+            "--pdb", "input.pdb",
+            "--command", "RepairPDB",
+            "--water", "-CRYSTAL",
+            "--pH", "%.2f" % self.ph]
+        self.build_mutant_cmd = [
+            "--pdb", "input_Repair.pdb",
+            "--command",  "BuildModel",
+            "--mutant-file",  "individual_list.txt",
+            "--pH", "%.2f" % self.ph]
         try:
             self._check_files()
         except logger.FoldXError:
@@ -46,11 +53,9 @@ class FoldxWrap:
             # In case of multiple minimizations te code below could raise a same file error
             try:
                 os.symlink(join(self.bin_dir, "rotabase.txt"), join(working_dir, "rotabase.txt"))
-                os.symlink(join(self.script_dir, "repairPDB.txt"), join(working_dir, "repairPDB.txt"))
             except (OSError, AttributeError):   # Windows will not necessarily allow symlink creation
                 shutil.copyfile(join(self.bin_dir, "rotabase.txt"), join(working_dir, "rotabase.txt"))
-                shutil.copyfile(join(self.script_dir, "repairPDB.txt"), join(working_dir, "repairPDB.txt"))
-        fold_cmd = [join(self.bin_dir, _bin_name), "-f", "repairPDB.txt"]
+        fold_cmd = [join(self.bin_dir, _bin_name)] + self.repair_cmd
         if not skip_min:
             self._run_foldx(cmd=fold_cmd, msg="Starting FoldX energy minimalization", outfile="finalRepair.out")
         else:
@@ -68,7 +73,7 @@ class FoldxWrap:
         os.chdir(working_dir)
         logger.to_file(filename="individual_list.txt", content=mutation_list)
         self.minimize_energy(working_dir=working_dir, cleanup=False, skip_min=self.skip)
-        _cmd = [join(self.bin_dir, _bin_name), "-f", self.mut_fold_config]
+        _cmd = [join(self.bin_dir, _bin_name)] + self.build_mutant_cmd
         self._run_foldx(cmd=_cmd, msg="Building mutant model", outfile="buildMutant.out")
         try:
             shutil.move("input_Repair_1.pdb", "input.pdb")
@@ -108,62 +113,3 @@ class FoldxWrap:
             raise logger.FoldXError("Provided FoldX directory (%s) misses either %s or %s " %
                                     (self.bin_dir, "rotabase.txt", _bin_name) +
                                     "files which are required for the program to run.")
-        if not isfile(self.fold_config):
-            try:
-                self._recover_script()
-            except logger.FoldXError:
-                raise
-
-        if not isfile(self.mut_fold_config):
-            try:
-                self._recover_mut_script()
-            except logger.FoldXError:
-                raise
-
-    def _recover_script(self):
-        """
-        Re-write the repairPDB file in case something goes wrong
-        For more info on FoldX commands and parameters see http://foldxsuite.crg.eu/documentation#manual
-        Default FoldX parameters include:
-        ph=7
-        temperature=298
-        ionStrength=0.05
-        vdwDesign=2
-        pdbHydrogens=false
-        """
-        fold_script = (
-            "pdb=input.pdb\n"
-            "command=RepairPDB\n"
-            "water=-CRYSTAL\n"
-            )
-        try:
-            with open(self.fold_config, "w") as f:
-                f.write(fold_script)
-        except IOError:
-            raise logger.FoldXError("FoldX requires %s file to be present." % self.fold_config +
-                                    "If default settings are used it should be in data folder inside aggrescan directory." +
-                                    "Attempted to re-write the file %s to %s but failed" % (self.fold_config, self.script_dir))
-
-    def _recover_mut_script(self):
-        """
-        Re-write the buildModel file in case something goes wrong
-        For more info on FoldX commands and parameters see http://foldxsuite.crg.eu/documentation#manual
-        Default FoldX parameters include:
-        ph=7
-        temperature=298
-        ionStrength=0.05
-        vdwDesign=2
-        pdbHydrogens=false
-        """
-        fold_mut_script = (
-            "pdb=input_Repair.pdb\n"
-            "command=RepairPDB\n"
-            "water=-CRYSTAL\n")
-        try:
-            with open(self.mut_fold_config, "w") as f:
-                f.write(fold_mut_script)
-        except IOError:
-            raise logger.FoldXError("FoldX mutation requires %s file to be present." % self.mut_fold_config +
-                                    "If default settings are used it should be in data folder inside aggrescan directory." +
-                                    "Attempted to re-write the file %s to %s but failed" % (self.mut_fold_config, self.script_dir))
-

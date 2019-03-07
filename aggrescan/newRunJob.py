@@ -69,8 +69,7 @@ class Job:
             pass
         if self.foldx:
             self.foldx_handler = fold(foldx_dir=self.foldx, work_dir=self.work_dir,
-                                      script_dir=resource_filename("aggrescan", "data"),
-                                      skip_minimization=self.subprocess)
+                                      skip_minimization=self.subprocess, ph=self.ph)
         save_config_file(config=config, work_dir=self.work_dir)
 
     def run_job(self):
@@ -110,7 +109,7 @@ class Job:
         if self.auto_mutation:
             self.check_auto_mut(pdb_obj=pdbObj)     # This will also modify the auto_mutation excluded part slightly
             run_auto_mutation(work_dir=self.work_dir, options=self.auto_mutation,
-                              foldx_loc=self.foldx, distance=self.distance)
+                              foldx_loc=self.foldx, distance=self.distance, ph=self.ph)
 
     def post_processing(self, work_dir="", final=True, model_name="folded"):    # TODO remove this function?
         prepare_output(work_dir=work_dir, final=final, model_name=model_name)
@@ -186,6 +185,7 @@ class Job:
         os.chdir(self.tmp_dir)
         shutil.move(join(self.tmp_dir, "A3D.csv"), join(self.work_dir, "A3D.csv"))
         shutil.move(join(self.tmp_dir, "output.pdb"), join(self.work_dir, "output.pdb"))
+        shutil.move(join(self.tmp_dir, "folded_stats"), join(self.work_dir, "A3D_summary.json"))
         shutil.move(join(self.work_dir, "original_input.pdb"), join(self.work_dir, "input.pdb"))
         extensions = [".svg", ".png"]
         for ext in extensions:
