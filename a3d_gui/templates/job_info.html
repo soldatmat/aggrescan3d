@@ -391,7 +391,8 @@
                     <div class="panel-body">
 
                         <p class="text-justify"> In dynamic mode, A3D analysis is performed on the set of models reflecting fluctuations of the input structure (predicted
-                        by CABS-flex method, models are numbered from 0 to 11) and the input model.
+                        by CABS-flex method, models are numbered from 0 to 11) and the input model. A CABS_average model is also provided where each of the residue's scores
+                            is averaged between CABS models and projected onto the input structure.
                         Their A3D scores are provided below in the table. <br>
                         The right panel presents comparison of the most aggregation prone model (with the highest A3D score, {{info['table']['avg']|round(4)}} in this case) with the input model
                         (the most aggregation prone model in blue, input in red) and RMSF plot which shows the extent of residue fluctuations in Angstroms (predicted by CABS-flex</a>).
@@ -452,7 +453,7 @@
               </div>
           </div>
           <div class="row">
-              <div id="bokeh"></div>
+              <div id="dyn_bokeh"></div>
           </div>
             <div class="row">
               <div class="col-md-6">
@@ -504,11 +505,13 @@
 	   	            </div>
                     <div class="panel-body">
 
-                        <p class="text-justify"> In the automated mutations mode A3D analysis is performed on the provided protein and
-                            then residues are chosen based on their score as candidates for mutations and each of those is then mutated
-                            into glutamic acid, lysine,  aspartic acid and arginine. In this tab one can see the energetic and aggregation effects that the mutations had.
-                            <br> The results are stored in your project's work directory ({{info['working_dir']|safe}}}). Results for each mutant are stored
-                            in files starting with the mutation code (for example {{info['autom_data'].keys()[0] + '.pdb' }}. A summary csv file can be
+                        <p class="text-justify"> In the automated mutations mode, the server selects aggregation prone resides
+                             and each selected residue is mutated to glutamic acid, lysine, aspartic acid and arginine.
+                            The table below shows 2 best scored mutants for each mutated residue. Protein variants
+                            are ordered according to the mutation effect they had on protein stability
+                            (energetic effect) together with the difference in the average per-residue aggregation score
+                            between the wild type and the mutant (in the table green values indicate a positive change,
+                            grey are neutral, and orange/red mean destabilizing or more aggregation prone mutants). A summary csv file can be
                             found in the working dir under the name of Mutations_summary.csv.
                         </p>
                     </div>
@@ -541,8 +544,8 @@
                     {% for mutation, data in info['autom_data'].iteritems() %}
                         <tr name="row_{{mutation}}" class="not_current">
                             <td>{{mutation}}</td>
-                            <td>{{data[0]}}</td>
-                            <td>{{data[2]}}</td>
+                            <td class="{{info['autom_energy'][mutation]}}">{{data[0]}}</td>
+                            <td class="{{info['autom_score'][mutation]}}">{{data[2]}}</td>
                             <td><a class="btn btn-success btn-see-mutant" id="{{mutation}}" onclick="load_mutant_3dmol(this)" data-filename="{{url_for('ustatic', filename=mutation+'.pdb', jobid=jid)}}"><i class="fa fa-eye"></i>View</a></td>
                             <!--<td><a class="btn btn-primary btn-download-mutant" id="{{mutation}}_pdb" href="{{url_for('ustatic', filename=mutation+'.csv', jobid=jid)}}"><i class="fa fa-download"></i>CSV</a></td>-->
                             <!--<td><a class="btn btn-primary btn-download-mutant" id="{{mutation}}_csv" href="{{url_for('ustatic', filename=mutation+'.pdb', jobid=jid)}}"><i class="fa fa-download"></i>PDB</a></td>-->
@@ -778,27 +781,6 @@ function getGallery() {
 }
 
 
-function getBokeh(model) {
-    // There might be a slight memory leak on this, not sure
-    $('#bokeh').empty();
-        $.ajax({
-            url: '{{url_for("get_plot", jobid=jid)}}',
-            type: 'POST',
-            async: true,
-            data: JSON.stringify({ 'model': model}),
-            contentType: "application/json;charset=UTF-8",
-            cache: false,
-            processData: false,
-            success: function(response) {
-                $('#bokeh').append(response['script']);
-                $('#bokeh').append(response['div']);
-            },
-            error: function (error) {
-                console.log(error);
-            }
-        });
-
-}
 
 function getMutBokeh() {
     // There might be a slight memory leak on this, not sure
@@ -821,6 +803,26 @@ function getMutBokeh() {
 
 }
 
+function getDynBokeh() {
+    // There might be a slight memory leak on this, not sure
+    $('#dyn_bokeh').empty();
+        $.ajax({
+            url: '{{url_for("get_dyn_plot", jobid=jid)}}',
+            type: 'POST',
+            async: true,
+            contentType: "application/json;charset=UTF-8",
+            cache: false,
+            processData: false,
+            success: function(response) {
+                $('#dyn_bokeh').append(response['script']);
+                $('#dyn_bokeh').append(response['div']);
+            },
+            error: function (error) {
+                console.log(error['responseText']);
+            }
+        });
+
+}
 
 function load3Dmol(o) {
     var file = o.dataset.filename;
@@ -1060,6 +1062,8 @@ function rerun_job() {
  function click_highest_model(){
     var id = "{{info['avg_scores'].keys()[0].split('.')[0]}}";
     $('#'+id).trigger('click');
+        getDynBokeh();
+
 }
  function click_best_mutant(){
     var id = "{{info['autom_data'].keys()[0]}}";
@@ -1072,7 +1076,7 @@ function rerun_job() {
 function load_cabs_3dmol(o) {
     var file = o.dataset.filename;
     current_model = o.id;
-    getBokeh(o.id);
+    // getBokeh(o.id);
     var colorByScore = function(atom) {
         if (atom.b > 0) {
             if (atom.b < 0.5) {

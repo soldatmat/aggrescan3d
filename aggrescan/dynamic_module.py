@@ -90,11 +90,11 @@ def run_cabs(config, pdb_input="input.pdb"):
     shutil.move(pdb_input, join(real_work_dir, "models", pdb_input))    # Move the actual input out
 
     _create_avg_A3D(all_models_data, a3d_file_backup, real_models_dir)   # Create a "fake" A3D file that has averages of all CABS models for each residue
-    stats = prepare_output(work_dir=real_models_dir, final=False,
+    stats = prepare_output(work_dir='', final=False,
                            model_name="CABS_average", scores_to_pdb=True, get_data=False)
-    shutil.move("CABS_average.pdb", join(real_work_dir, "models", "CABS_average.pdb"))  # Move the actual input out
+    shutil.move("CABS_average.pdb", join(real_work_dir, "models", "CABS_average.pdb"))
     shutil.move("A3D.csv", join(real_work_dir, "stats", "CABS_average" + ".csv"))
-    averages["CABS_average"] = stats["All"]["avg_value"]
+    averages["CABS_average.pdb"] = stats["All"]["avg_value"]
     with open('averages', 'w') as avg:
         json.dump(_sort_dict(my_dict=averages), avg)
 
@@ -103,23 +103,26 @@ def run_cabs(config, pdb_input="input.pdb"):
     superimpose(first_model="input.pdb", second_model="folded.pdb")
 
 
-def _create_avg_A3D(data, a3d_content, dir):
+def _create_avg_A3D(data, a3d_content, work_dir):
     """Assuming the order is the same in data and a3d_content this should be the case as data is read from an A3D file"""
     new_data = [0 for i in range(len(data[0]))]
     for model in data:
         for res_index in range(len(model)):
             new_data[res_index] += model[res_index][1]
     new_data = [i/len(data) for i in new_data]
-    with open(join(dir, "A3D.csv"), "w") as f:
+    with open(join(work_dir, "A3D.csv"), "w") as f:
         counter = 0
         first = True
+        suma = 0
         for line in a3d_content:
             if first is True:
                 f.write(line)
+                first = False
             else:
                 parsed = line.split(",")
                 parsed[-1] = "%.4f\r\n" % new_data[counter]
                 newline = ",".join(parsed)
+                suma += new_data[counter]
                 f.write(newline)
                 counter += 1
 
@@ -153,7 +156,8 @@ def _prepare_command(pdb_input="input.pdb", cabs_dir=".", cabs_config='', n_mode
         cabs_cmd.extend(["-c", cabs_config])
     else:
         cabs_cmd.extend(["--image-file-format", "png", "-v", "4"])
-    cabs_cmd.extend(["--input", pdb_input, "--clustering-medoids", str(n_models), "--aa-rebuild", "--log"])
+    cabs_cmd.extend(["--input", pdb_input, "--clustering-medoids", str(n_models), "--aa-rebuild", "--log",
+                     '-a', '3', '-y', '5', '-s', '1'])
     return cabs_cmd
 
 

@@ -322,3 +322,33 @@ nav.navbar {
 .dropdown a:hover {background-color: #ddd;}
 
 .show {display: block;}
+
+/* Font colours for auto-mutations tab */
+
+.good-mutation {
+ font-weight: bold;
+ font: arial, sans-serif;
+ color: #0a9100;
+}
+
+.medium-mutation{
+ font: arial, sans-serif;
+ color:#0a9100;
+}
+
+.neutral-mutation {
+ font: arial, sans-serif;
+ color: #808080;
+}
+
+.bad-mutation {
+ /*font-weight: bold;*/
+ font: arial, sans-serif;
+ color: #FFA500;
+}
+
+.terrible-mutation {
+ font: arial, sans-serif;
+  font-weight: bold;
+ color: #FF0000;
+}

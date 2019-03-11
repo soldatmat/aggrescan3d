@@ -6,7 +6,7 @@ from flask import render_template, g, request, Response, send_from_directory, ab
 import os
 from utils import query_db
 from db_manager import get_filepath
-from server_plot import create_plot, create_mut_plot
+from server_plot import create_plot, create_mut_plot, create_dyn_plot
 
 
 @app.teardown_appcontext
@@ -129,15 +129,15 @@ def get_pics(jobid):
     return jsonify(results)
 
 
-@app.route('/get_plot/<jobid>', methods=['POST'])
-def get_plot(jobid):
-    model = request.json['model']
-    data_dir = query_db("SELECT working_dir FROM user_queue WHERE \
-            jid=?", [jobid], one=True)[0]
-    filepath = os.path.join(data_dir, model + ".csv")
-    script, div = create_plot(filepath, model)
-    results = {'script': script, 'div': div}
-    return jsonify(results)
+# @app.route('/get_plot/<jobid>', methods=['POST'])
+# def get_plot(jobid):
+#     model = request.json['model']
+#     data_dir = query_db("SELECT working_dir FROM user_queue WHERE \
+#             jid=?", [jobid], one=True)[0]
+#     filepath = os.path.join(data_dir, model + ".csv")
+#     script, div = create_plot(filepath, model)
+#     results = {'script': script, 'div': div}
+#     return jsonify(results)
 
 
 
@@ -152,6 +152,21 @@ def get_mut_plot(jobid):
     except IOError:     # The plot is requested from a project that misses files
         return Response("No plots were generated as the Mutations.csv file is missing",
                         status=400, mimetype="text/plain")
+
+
+# Returns a bokeh-created div with a single mutant A3D analysis
+@app.route('/get_dyn_plot/<jobid>', methods=['POST'])
+def get_dyn_plot(jobid):
+    data_dir = query_db("SELECT working_dir FROM user_queue WHERE \
+            jid=?", [jobid], one=True)[0]
+    try:
+        script, div = create_dyn_plot(data_dir)
+        results = {'script': script, 'div': div}
+        return jsonify(results)
+    except IOError:     # The plot is requested from a project that misses files
+        return Response("No plots were generated as the model(s) csv file(s) are missing",
+                        status=400, mimetype="text/plain")
+
 
 @app.route('/favicon.ico')
 def favicon():

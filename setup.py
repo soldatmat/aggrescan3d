@@ -26,7 +26,7 @@ while all_files:
 
 setup(
     name='Aggrescan3D',
-    version='1.0.3',
+    version='1.1.0',
     packages=['aggrescan', 'a3d_gui'],
     url='https://bitbucket.org/lcbio/aggrescan3d',
     license='free for non-commercial users',

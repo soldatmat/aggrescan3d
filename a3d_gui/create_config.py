@@ -71,6 +71,8 @@ def reverse_config(filepath):
         "foldx": options.foldx,
         'auto_mutation': options.auto_mutation,
     }
+    if final_options['auto_mutation'] == "is_not_used":
+        final_options['auto_mutation'] = None
     print final_options, mutations
     return final_options, mutations
 
@@ -112,7 +114,7 @@ def prepare_data(jid):
     a3d_table = []
     a3dtable = ''
     chains = set()
-    models = ["input.pdb"]
+    models = ["input.pdb", "CABS_average.pdb"]
     models.extend(["model_%s.pdb" % str(i) for i in range(12)])
     project_info['models'] = models
     project_info['error'] = ''
@@ -141,7 +143,7 @@ def prepare_data(jid):
         project_info['dynamic'] = False
     if project_info['status'] == 'done':
         if system_info['auto_mutation']:
-            project_info['autom_data'] = _parse_auto_mut_info(
+            project_info['autom_data'], project_info['autom_energy'], project_info['autom_score'] = _parse_auto_mut_info(
                 join(project_info['working_dir'], 'Mutations_summary.csv'))
             project_info['auto_mutation'] = True
         if project_info['dynamic']:
@@ -192,17 +194,82 @@ def _parse_auto_mut_info(filename):
     data = OrderedDict()
     max_results = 12
     counter = 0
+    energy_data = OrderedDict()
+    score_data = OrderedDict()
     try:
         with open(filename, 'r') as f:
-            f.readline()    # Skip first line with labels
+            f.readline()  # Skip first line with labels
             for line in f:
                 counter += 1
                 parsed = line.split(",")
-                data[parsed[0]] = [float(parsed[1]), float(parsed[2]), float(parsed[3])]
-                if counter >= max_results:
-                    break
+                data[parsed[0]] = [float(parsed[1]), float(parsed[2]), float(parsed[3]),
+                                   _calc_hidden_score(float(parsed[1]), float(parsed[3]))]
     except IOError:
-        return {'Data missing': False}  # The template will recognize this as a sign not to load the tab
-    if not data:    # File is empty, the likely case is that there were no suitable mutations found
-        data = {'No mutants': False}
-    return data
+        return {'Data missing': False}, {'Data missing': 'empty'}, {'Data missing': 'empty'}  # The template will recognize this as a sign not to load the tab
+    data = _rank_and_prune_mutants(data)
+    for key, values in data.items():
+        energy_data[key] = _get_energy_eval(values[0])
+        score_data[key] = _get_score_eval(values[2])
+
+    if not data:  # File is empty, the likely case is that there were no suitable mutations found
+        data = {'No mutants': False}, {'No mutants': 'empty'}, {'No mutants': 'empty'}
+    return data, energy_data, score_data
+
+
+def _rank_and_prune_mutants(data_dict):
+    already_in = {x[2:]: 0 for x in data_dict.keys()}
+    new_data = sort_dict_list_item(data_dict)
+    for key in new_data.keys():
+        if already_in[key[2:]] >= 2:
+            new_data.pop(key)
+        else:
+            already_in[key[2:]] += 1
+    return new_data
+
+
+def sort_dict_list_item(my_dict, item_index=3):
+    new_dict = OrderedDict()
+    for key, value in sorted(my_dict.iteritems(), key=lambda (k, v): (v[item_index], k), reverse=True):
+        new_dict[key] = value
+    return new_dict
+
+
+def _calc_hidden_score(energy, a3d_score):
+    """ Get the differences in score and energy and calculate something that better ranks them"""
+    if a3d_score > 0 and energy > 0:
+        return a3d_score * energy * -1
+    elif energy > 0 > a3d_score:
+        return a3d_score * - (1/(energy*100))
+    elif a3d_score > 0 and energy < 0:
+        return (1/(a3d_score*100)) * energy
+    return a3d_score * energy * 20
+
+
+def parse_dynamic_data(jid):
+    with open(os.path.join(join(app.config['USERJOB_DIRECTORY'], jid), "averages")) as f:
+        loaded_data = json.load(f)
+    return loaded_data
+
+
+def _get_energy_eval(energy_diff):
+    if energy_diff < -1.0:
+        return "good-mutation"
+    if energy_diff < -0.5:
+        return "medium-mutation"
+    if 0.5 > energy_diff > -0.5:
+        return "neutral-mutation"
+    if energy_diff < 1:
+        return "bad-mutation"
+    return "terrible-mutation"
+
+
+def _get_score_eval(avg_score_diff):
+    if avg_score_diff < -0.04:
+        return "good-mutation"
+    if avg_score_diff < -0.02:
+        return  "medium-mutation"
+    if avg_score_diff > -0.02 and avg_score_diff < 0.02:
+        return "neutral-mutation"
+    if avg_score_diff < 0.04:
+        return "bad-mutation"
+    return "terrible-mutation"
