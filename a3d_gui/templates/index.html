@@ -192,7 +192,7 @@
         {{render_radio_field(form.mutation, help='Mutate your input protein, mutation options will be provided in the next step.')}}
         {{render_radio_field(form.distance, help='Select the radius (R) of the sphere used in the analysis')}}
         {{render_radio_field(form.auto_mutation, help='Automatically select mutation targets and mutate them into several amino acids..')}}
-        {{render_field(form.ph, help='Use a pH dependant A3D scale. Accepts values from 0.001 to 14.', placeholder='0.01-14')}}
+        {{render_field(form.ph, help='Warning! This option is still under development and testing! Use a pH dependant A3D scale. Accepts values from 0.001 to 14.', placeholder='0.01-14')}}
         {{form.jid}}
         {{form.csrf_token()}}
 
